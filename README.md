@@ -4,9 +4,16 @@ Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선�
 
 ## 실행
 
-Isaac Sim 6.2.0 Windows에서 저장소 루트의 PowerShell을 열고 다음을 실행한다. 설치 경로가 다르면 `$env:ISAAC_SIM_DIR`을 설치 폴더로 설정한다.
+Isaac Sim 6.2.0 Windows에서 저장소 루트의 PowerShell을 연다. `python.bat`가 있는 설치 폴더를 `-IsaacSimDir`로 지정한다.
 
 ```powershell
+.\run.ps1 -IsaacSimDir 'D:\NVIDIA\Isaac Sim' --headless --no-ros --verify
+```
+
+같은 PowerShell 창에서 여러 번 실행하려면 `$env:ISAAC_SIM_DIR`을 한 번 설정한다. `-IsaacSimDir`을 함께 주면 해당 실행에서 인수로 지정한 경로가 우선한다.
+
+```powershell
+$env:ISAAC_SIM_DIR = 'D:\NVIDIA\Isaac Sim'
 .\run.ps1                     # 박스 드리블
 .\run.ps1 --mode dock         # 빈 적재함으로 도킹
 .\run.ps1 --mode manual       # ROS 2로 휠·LED 직접 제어
