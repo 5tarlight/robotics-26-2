@@ -1,0 +1,407 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    timeCodesPerSecond = 60
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def PhysicsScene "PhysicsScene" (
+        prepend apiSchemas = ["PhysxSceneAPI"]
+    )
+    {
+        vector3f physics:gravityDirection = (0, 0, -1)
+        float physics:gravityMagnitude = 9.81
+        bool physxScene:enableGPUDynamics = 0
+        uint physxScene:timeStepsPerSecond = 60
+    }
+
+    def "Materials"
+    {
+        def Material "Floor" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.9
+            float physics:restitution = 0
+            float physics:staticFriction = 0.9
+            uniform token physxMaterial:frictionCombineMode = "min"
+        }
+
+        def Material "Rubber" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.93
+            float physics:restitution = 0
+            float physics:staticFriction = 0.93
+            uniform token physxMaterial:frictionCombineMode = "min"
+        }
+
+        def Material "Skid" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.015
+            float physics:restitution = 0
+            float physics:staticFriction = 0.015
+            uniform token physxMaterial:frictionCombineMode = "min"
+        }
+
+        def Material "Box" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "PhysxMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.22
+            float physics:restitution = 0
+            float physics:staticFriction = 0.22
+            uniform token physxMaterial:frictionCombineMode = "min"
+        }
+    }
+
+    def Cube "Floor" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        rel material:binding:physics = </World/Materials/Floor>
+        color3f[] primvars:displayColor = [(0.71, 0.73, 0.76)]
+        double size = 1
+        float3 xformOp:scale = (5.5, 3.6, 0.08)
+        double3 xformOp:translate = (1.2, 0, -0.04)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Mesh "BlackLine"
+    {
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 2, 3, 1, 2, 4, 5, 3, 4, 6, 7, 5, 6, 8, 9, 7, 8, 10, 11, 9, 10, 12, 13, 11, 12, 14, 15, 13, 14, 16, 17, 15, 16, 18, 19, 17, 18, 20, 21, 19, 20, 22, 23, 21, 22, 24, 25, 23, 24, 26, 27, 25, 26, 28, 29, 27, 28, 30, 31, 29, 30, 32, 33, 31, 32, 34, 35, 33, 34, 36, 37, 35, 36, 38, 39, 37, 38, 40, 41, 39, 40, 42, 43, 41, 42, 44, 45, 43, 44, 46, 47, 45, 46, 48, 49, 47, 48, 50, 51, 49, 50, 52, 53, 51, 52, 54, 55, 53, 54, 56, 57, 55, 56, 58, 59, 57, 58, 60, 61, 59, 60, 62, 63, 61, 62, 64, 65, 63, 64, 66, 67, 65, 66, 68, 69, 67, 68, 70, 71, 69, 70, 72, 73, 71, 72, 74, 75, 73, 74, 76, 77, 75, 76, 78, 79, 77, 78, 80, 81, 79, 80, 82, 83, 81, 82, 84, 85, 83, 84, 86, 87, 85, 86, 88, 89, 87, 88, 90, 91, 89, 90, 92, 93, 91, 92, 94, 95, 93, 94, 96, 97, 95, 96, 98, 99, 97, 98, 100, 101, 99, 100, 102, 103, 101, 102, 104, 105, 103, 104, 106, 107, 105, 106, 108, 109, 107, 108, 110, 111, 109, 110, 112, 113, 111, 112, 114, 115, 113, 114, 116, 117, 115, 116, 118, 119, 117, 118, 120, 121, 119, 120, 122, 123, 121, 122, 124, 125, 123, 124, 126, 127, 125, 126, 128, 129, 127, 128, 130, 131, 129, 130, 132, 133, 131, 132, 134, 135, 133, 134, 136, 137, 135, 136, 138, 139, 137, 138, 140, 141, 139, 140, 142, 143, 141, 142, 144, 145, 143, 144, 146, 147, 145, 146, 148, 149, 147, 148, 150, 151, 149, 150, 152, 153, 151, 152, 154, 155, 153, 154, 156, 157, 155, 156, 158, 159, 157, 158, 160, 161, 159, 160, 162, 163, 161, 162, 164, 165, 163, 164, 166, 167, 165, 166, 168, 169, 167, 168, 170, 171, 169, 170, 172, 173, 171, 172, 174, 175, 173, 174, 176, 177, 175, 176, 178, 179, 177, 178, 180, 181, 179, 180, 182, 183, 181, 182, 184, 185, 183, 184, 186, 187, 185, 186, 188, 189, 187, 188, 190, 191, 189, 190, 192, 193, 191, 192, 194, 195, 193, 194, 196, 197, 195, 196, 198, 199, 197, 198, 200, 201, 199, 200, 202, 203, 201, 202, 204, 205, 203, 204, 206, 207, 205, 206, 208, 209, 207, 208, 210, 211, 209, 210, 212, 213, 211, 212, 214, 215, 213, 214, 216, 217, 215, 216, 218, 219, 217, 218, 220, 221, 219, 220, 222, 223, 221, 222, 224, 225, 223, 224, 226, 227, 225, 226, 228, 229, 227, 228, 230, 231, 229, 230, 232, 233, 231, 232, 234, 235, 233, 234, 236, 237, 235, 236, 238, 239, 237, 238, 240, 241, 239, 240, 242, 243, 241, 242, 244, 245, 243, 244, 246, 247, 245, 246, 248, 249, 247, 248, 250, 251, 249, 250, 252, 253, 251, 252, 254, 255, 253, 254, 256, 257, 255, 256, 258, 259, 257, 258, 260, 261, 259, 260, 262, 263, 261, 262, 264, 265, 263, 264, 266, 267, 265, 266, 268, 269, 267, 268, 270, 271, 269, 270, 272, 273, 271, 272, 274, 275, 273, 274, 276, 277, 275, 276, 278, 279, 277, 278, 280, 281, 279, 280, 282, 283, 281, 282, 284, 285, 283, 284, 286, 287, 285, 286, 288, 289, 287, 288, 290, 291, 289, 290, 292, 293, 291, 292, 294, 295, 293, 294, 296, 297, 295, 296, 298, 299, 297, 298, 300, 301, 299, 300, 302, 303, 301, 302, 304, 305, 303, 304, 306, 307, 305, 306, 308, 309, 307, 308, 310, 311, 309, 310, 312, 313, 311, 312, 314, 315, 313, 314, 316, 317, 315, 316, 318, 319, 317]
+        point3f[] points = [(-0.6, -0.016, 0.001), (-0.6, 0.016, 0.001), (-0.58, -0.016, 0.001), (-0.58, 0.016, 0.001), (-0.56, -0.016, 0.001), (-0.56, 0.016, 0.001), (-0.54, -0.016, 0.001), (-0.54, 0.016, 0.001), (-0.52, -0.016, 0.001), (-0.52, 0.016, 0.001), (-0.5, -0.016, 0.001), (-0.5, 0.016, 0.001), (-0.48, -0.016, 0.001), (-0.48, 0.016, 0.001), (-0.46, -0.016, 0.001), (-0.46, 0.016, 0.001), (-0.44, -0.016, 0.001), (-0.44, 0.016, 0.001), (-0.42, -0.016, 0.001), (-0.42, 0.016, 0.001), (-0.4, -0.016, 0.001), (-0.4, 0.016, 0.001), (-0.38, -0.016, 0.001), (-0.38, 0.016, 0.001), (-0.36, -0.016, 0.001), (-0.36, 0.016, 0.001), (-0.34, -0.016, 0.001), (-0.34, 0.016, 0.001), (-0.32, -0.016, 0.001), (-0.32, 0.016, 0.001), (-0.3, -0.016, 0.001), (-0.3, 0.016, 0.001), (-0.28, -0.016, 0.001), (-0.28, 0.016, 0.001), (-0.26, -0.016, 0.001), (-0.26, 0.016, 0.001), (-0.24, -0.016, 0.001), (-0.24, 0.016, 0.001), (-0.22, -0.016, 0.001), (-0.22, 0.016, 0.001), (-0.2, -0.016, 0.001), (-0.2, 0.016, 0.001), (-0.18, -0.016, 0.001), (-0.18, 0.016, 0.001), (-0.16, -0.016, 0.001), (-0.16, 0.016, 0.001), (-0.14, -0.016, 0.001), (-0.14, 0.016, 0.001), (-0.12, -0.016, 0.001), (-0.12, 0.016, 0.001), (-0.1, -0.016, 0.001), (-0.1, 0.016, 0.001), (-0.08, -0.016, 0.001), (-0.08, 0.016, 0.001), (-0.06, -0.016, 0.001), (-0.06, 0.016, 0.001), (-0.04, -0.016, 0.001), (-0.04, 0.016, 0.001), (-0.02, -0.016, 0.001), (-0.02, 0.016, 0.001), (0, -0.016, 0.001), (0, 0.016, 0.001), (0.02, -0.016, 0.001), (0.02, 0.016, 0.001), (0.04, -0.016, 0.001), (0.04, 0.016, 0.001), (0.06, -0.016, 0.001), (0.06, 0.016, 0.001), (0.08, -0.016, 0.001), (0.08, 0.016, 0.001), (0.1, -0.016, 0.001), (0.1, 0.016, 0.001), (0.12, -0.016, 0.001), (0.12, 0.016, 0.001), (0.14, -0.016, 0.001), (0.14, 0.016, 0.001), (0.16, -0.016, 0.001), (0.16, 0.016, 0.001), (0.18, -0.016, 0.001), (0.18, 0.016, 0.001), (0.2, -0.016, 0.001), (0.2, 0.016, 0.001), (0.22, -0.016, 0.001), (0.22, 0.016, 0.001), (0.24, -0.016, 0.001), (0.24, 0.016, 0.001), (0.26, -0.016, 0.001), (0.26, 0.016, 0.001), (0.28, -0.016, 0.001), (0.28, 0.016, 0.001), (0.3, -0.016, 0.001), (0.3, 0.016, 0.001), (0.32, -0.016, 0.001), (0.32, 0.016, 0.001), (0.34, -0.016, 0.001), (0.34, 0.016, 0.001), (0.36, -0.016, 0.001), (0.36, 0.016, 0.001), (0.38, -0.016, 0.001), (0.38, 0.016, 0.001), (0.4, -0.016, 0.001), (0.4, 0.016, 0.001), (0.42, -0.016, 0.001), (0.42, 0.016, 0.001), (0.44, -0.016, 0.001), (0.44, 0.016, 0.001), (0.46, -0.016, 0.001), (0.46, 0.016, 0.001), (0.48, -0.016, 0.001), (0.48, 0.016, 0.001), (0.5, -0.016, 0.001), (0.5, 0.016, 0.001), (0.52, -0.015707146, 0.001), (0.52, 0.016292853, 0.001), (0.54, -0.014830393, 0.001), (0.54, 0.017169608, 0.001), (0.56, -0.013375143, 0.001), (0.56, 0.018624857, 0.001), (0.58, -0.011350369, 0.001), (0.58, 0.02064963, 0.001), (0.6, -0.008768556, 0.001), (0.6, 0.023231445, 0.001), (0.62, -0.0056456197, 0.001), (0.62, 0.02635438, 0.001), (0.64, -0.0020008157, 0.001), (0.64, 0.029999183, 0.001), (0.66, 0.0021433856, 0.001), (0.66, 0.034143385, 0.001), (0.68, 0.006761433, 0.001), (0.68, 0.038761433, 0.001), (0.7, 0.011824856, 0.001), (0.7, 0.043824855, 0.001), (0.72, 0.017302435, 0.001), (0.72, 0.049302436, 0.001), (0.74, 0.023160402, 0.001), (0.74, 0.0551604, 0.001), (0.76, 0.029362636, 0.001), (0.76, 0.061362635, 0.001), (0.78, 0.035870902, 0.001), (0.78, 0.0678709, 0.001), (0.8, 0.042645074, 0.001), (0.8, 0.07464507, 0.001), (0.82, 0.049643386, 0.001), (0.82, 0.08164339, 0.001), (0.84, 0.05682269, 0.001), (0.84, 0.08882269, 0.001), (0.86, 0.064138725, 0.001), (0.86, 0.09613872, 0.001), (0.88, 0.07154638, 0.001), (0.88, 0.10354639, 0.001), (0.9, 0.079, 0.001), (0.9, 0.111, 0.001), (0.92, 0.08645362, 0.001), (0.92, 0.118453614, 0.001), (0.94, 0.093861274, 0.001), (0.94, 0.12586127, 0.001), (0.96, 0.10117731, 0.001), (0.96, 0.13317731, 0.001), (0.98, 0.10835662, 0.001), (0.98, 0.14035662, 0.001), (1, 0.115354925, 0.001), (1, 0.14735493, 0.001), (1.02, 0.1221291, 0.001), (1.02, 0.1541291, 0.001), (1.04, 0.12863736, 0.001), (1.04, 0.16063736, 0.001), (1.06, 0.1348396, 0.001), (1.06, 0.1668396, 0.001), (1.08, 0.14069757, 0.001), (1.08, 0.17269756, 0.001), (1.1, 0.14617515, 0.001), (1.1, 0.17817515, 0.001), (1.12, 0.15123856, 0.001), (1.12, 0.18323857, 0.001), (1.14, 0.15585661, 0.001), (1.14, 0.18785661, 0.001), (1.16, 0.16000082, 0.001), (1.16, 0.19200082, 0.001), (1.18, 0.16364563, 0.001), (1.18, 0.19564562, 0.001), (1.2, 0.16676855, 0.001), (1.2, 0.19876856, 0.001), (1.22, 0.16935037, 0.001), (1.22, 0.20135038, 0.001), (1.24, 0.17137514, 0.001), (1.24, 0.20337515, 0.001), (1.26, 0.17283039, 0.001), (1.26, 0.2048304, 0.001), (1.28, 0.17370714, 0.001), (1.28, 0.20570715, 0.001), (1.3, 0.174, 0.001), (1.3, 0.206, 0.001), (1.32, 0.17370714, 0.001), (1.32, 0.20570715, 0.001), (1.34, 0.17283039, 0.001), (1.34, 0.2048304, 0.001), (1.36, 0.17137514, 0.001), (1.36, 0.20337515, 0.001), (1.38, 0.16935037, 0.001), (1.38, 0.20135038, 0.001), (1.4, 0.16676855, 0.001), (1.4, 0.19876856, 0.001), (1.42, 0.16364563, 0.001), (1.42, 0.19564562, 0.001), (1.44, 0.16000082, 0.001), (1.44, 0.19200082, 0.001), (1.46, 0.15585661, 0.001), (1.46, 0.18785661, 0.001), (1.48, 0.15123856, 0.001), (1.48, 0.18323857, 0.001), (1.5, 0.14617515, 0.001), (1.5, 0.17817515, 0.001), (1.52, 0.14069757, 0.001), (1.52, 0.17269756, 0.001), (1.54, 0.1348396, 0.001), (1.54, 0.1668396, 0.001), (1.56, 0.12863736, 0.001), (1.56, 0.16063736, 0.001), (1.58, 0.1221291, 0.001), (1.58, 0.1541291, 0.001), (1.6, 0.115354925, 0.001), (1.6, 0.14735493, 0.001), (1.62, 0.10835662, 0.001), (1.62, 0.14035662, 0.001), (1.64, 0.10117731, 0.001), (1.64, 0.13317731, 0.001), (1.66, 0.093861274, 0.001), (1.66, 0.12586127, 0.001), (1.68, 0.08645362, 0.001), (1.68, 0.118453614, 0.001), (1.7, 0.079, 0.001), (1.7, 0.111, 0.001), (1.72, 0.07154638, 0.001), (1.72, 0.10354639, 0.001), (1.74, 0.064138725, 0.001), (1.74, 0.09613872, 0.001), (1.76, 0.05682269, 0.001), (1.76, 0.08882269, 0.001), (1.78, 0.049643386, 0.001), (1.78, 0.08164339, 0.001), (1.8, 0.042645074, 0.001), (1.8, 0.07464507, 0.001), (1.82, 0.035870902, 0.001), (1.82, 0.0678709, 0.001), (1.84, 0.029362636, 0.001), (1.84, 0.061362635, 0.001), (1.86, 0.023160402, 0.001), (1.86, 0.0551604, 0.001), (1.88, 0.017302435, 0.001), (1.88, 0.049302436, 0.001), (1.9, 0.011824856, 0.001), (1.9, 0.043824855, 0.001), (1.92, 0.006761433, 0.001), (1.92, 0.038761433, 0.001), (1.94, 0.0021433856, 0.001), (1.94, 0.034143385, 0.001), (1.96, -0.0020008157, 0.001), (1.96, 0.029999183, 0.001), (1.98, -0.0056456197, 0.001), (1.98, 0.02635438, 0.001), (2, -0.008768556, 0.001), (2, 0.023231445, 0.001), (2.02, -0.011350369, 0.001), (2.02, 0.02064963, 0.001), (2.04, -0.013375143, 0.001), (2.04, 0.018624857, 0.001), (2.06, -0.014830393, 0.001), (2.06, 0.017169608, 0.001), (2.08, -0.015707146, 0.001), (2.08, 0.016292853, 0.001), (2.1, -0.016, 0.001), (2.1, 0.016, 0.001), (2.12, -0.016, 0.001), (2.12, 0.016, 0.001), (2.14, -0.016, 0.001), (2.14, 0.016, 0.001), (2.16, -0.016, 0.001), (2.16, 0.016, 0.001), (2.18, -0.016, 0.001), (2.18, 0.016, 0.001), (2.2, -0.016, 0.001), (2.2, 0.016, 0.001), (2.22, -0.016, 0.001), (2.22, 0.016, 0.001), (2.24, -0.016, 0.001), (2.24, 0.016, 0.001), (2.26, -0.016, 0.001), (2.26, 0.016, 0.001), (2.28, -0.016, 0.001), (2.28, 0.016, 0.001), (2.3, -0.016, 0.001), (2.3, 0.016, 0.001), (2.32, -0.016, 0.001), (2.32, 0.016, 0.001), (2.34, -0.016, 0.001), (2.34, 0.016, 0.001), (2.36, -0.016, 0.001), (2.36, 0.016, 0.001), (2.38, -0.016, 0.001), (2.38, 0.016, 0.001), (2.4, -0.016, 0.001), (2.4, 0.016, 0.001), (2.42, -0.016, 0.001), (2.42, 0.016, 0.001), (2.44, -0.016, 0.001), (2.44, 0.016, 0.001), (2.46, -0.016, 0.001), (2.46, 0.016, 0.001), (2.48, -0.016, 0.001), (2.48, 0.016, 0.001), (2.5, -0.016, 0.001), (2.5, 0.016, 0.001), (2.52, -0.016, 0.001), (2.52, 0.016, 0.001), (2.54, -0.016, 0.001), (2.54, 0.016, 0.001), (2.56, -0.016, 0.001), (2.56, 0.016, 0.001), (2.58, -0.016, 0.001), (2.58, 0.016, 0.001)]
+        color3f[] primvars:displayColor = [(0.009, 0.009, 0.009)]
+        uniform token subdivisionScheme = "none"
+    }
+
+    def Cube "RedStopLine"
+    {
+        color3f[] primvars:displayColor = [(0.92, 0.012, 0.017)]
+        double size = 1
+        float3 xformOp:scale = (0.055, 0.54, 0.001)
+        double3 xformOp:translate = (2.5, 0, 0.0022)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "Duckiebot"
+    {
+        float xformOp:rotateZ = 0
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateZ"]
+
+        def Xform "Chassis" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsArticulationRootAPI"]
+        )
+        {
+            float physics:mass = 0.73
+            double3 xformOp:translate = (0, 0, 0.034)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cube "Shell" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Rubber>
+                color3f[] primvars:displayColor = [(0.98, 0.64, 0.035)]
+                double size = 1
+                float3 xformOp:scale = (0.218, 0.125, 0.06)
+                double3 xformOp:translate = (0, 0, 0.029)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Bumper" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Box>
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double size = 1
+                float3 xformOp:scale = (0.025, 0.135, 0.035)
+                double3 xformOp:translate = (0.124, 0, 0.01)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "Tray" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Rubber>
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double size = 1
+                float3 xformOp:scale = (0.137, 0.113, 0.016)
+                double3 xformOp:translate = (-0.022, 0, 0.067)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "LeftTrayLip" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Rubber>
+                color3f[] primvars:displayColor = [(0.98, 0.64, 0.035)]
+                double size = 1
+                float3 xformOp:scale = (0.137, 0.008, 0.026)
+                double3 xformOp:translate = (-0.022, 0.053, 0.082)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "LeftGuide" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Box>
+                color3f[] primvars:displayColor = [(0.98, 0.64, 0.035)]
+                double size = 1
+                float3 xformOp:scale = (0.1, 0.01, 0.035)
+                double3 xformOp:translate = (0.18, 0.056, 0.009)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "RightTrayLip" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Rubber>
+                color3f[] primvars:displayColor = [(0.98, 0.64, 0.035)]
+                double size = 1
+                float3 xformOp:scale = (0.137, 0.008, 0.026)
+                double3 xformOp:translate = (-0.022, -0.053, 0.082)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "RightGuide" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Box>
+                color3f[] primvars:displayColor = [(0.98, 0.64, 0.035)]
+                double size = 1
+                float3 xformOp:scale = (0.1, 0.01, 0.035)
+                double3 xformOp:translate = (0.18, -0.056, 0.009)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Sphere "FrontSkid" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Skid>
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double radius = 0.01
+                double3 xformOp:translate = (0.08, 0, -0.023000000000000003)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Sphere "RearSkid" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </World/Materials/Skid>
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double radius = 0.01
+                double3 xformOp:translate = (-0.086, 0, -0.023000000000000003)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Cube "CameraMast"
+            {
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double size = 1
+                float3 xformOp:scale = (0.014, 0.014, 0.092)
+                double3 xformOp:translate = (0.091, 0, 0.104)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "CameraCase"
+            {
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double size = 1
+                float3 xformOp:scale = (0.024, 0.04, 0.022)
+                double3 xformOp:translate = (0.1, 0, 0.153)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Cube "LED"
+            {
+                color3f[] primvars:displayColor = [(1, 0.025, 0.01)]
+                double size = 1
+                float3 xformOp:scale = (0.018, 0.03, 0.022)
+                double3 xformOp:translate = (-0.092, 0, 0.078)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Camera "FrontCamera"
+            {
+                float2 clippingRange = (0.02, 30)
+                float focalLength = 0.018
+                float horizontalAperture = 0.028
+                float verticalAperture = 0.021
+                matrix4d xformOp:transform = ( (0, -1, 0, 0), (0.7290730328782653, 0, 0.6844359084163306, 0), (-0.6844359084163306, 0, 0.7290730328782653, 0), (0.111, -0, 0.166, 1) )
+                uniform token[] xformOpOrder = ["xformOp:transform"]
+            }
+        }
+
+        def Xform "LeftWheel" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            float physics:mass = 0.06
+            double3 xformOp:translate = (0, 0.077, 0.034)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cylinder "Tyre" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                uniform token axis = "Y"
+                double height = 0.019
+                rel material:binding:physics = </World/Materials/Rubber>
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double radius = 0.034
+            }
+
+            def Cylinder "Hub"
+            {
+                uniform token axis = "Y"
+                double height = 0.02
+                color3f[] primvars:displayColor = [(0.72, 0.75, 0.8)]
+                double radius = 0.016
+            }
+        }
+
+        def PhysicsRevoluteJoint "LeftWheelJoint" (
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.08
+            float drive:angular:physics:maxForce = 0.7
+            float drive:angular:physics:targetVelocity = 0
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </World/Duckiebot/Chassis>
+            rel physics:body1 = </World/Duckiebot/LeftWheel>
+            bool physics:collisionEnabled = 0
+            point3f physics:localPos0 = (0, 0.077, 0)
+        }
+
+        def Xform "RightWheel" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            float physics:mass = 0.06
+            double3 xformOp:translate = (0, -0.077, 0.034)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Cylinder "Tyre" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+            )
+            {
+                uniform token axis = "Y"
+                double height = 0.019
+                rel material:binding:physics = </World/Materials/Rubber>
+                color3f[] primvars:displayColor = [(0.055, 0.06, 0.074)]
+                double radius = 0.034
+            }
+
+            def Cylinder "Hub"
+            {
+                uniform token axis = "Y"
+                double height = 0.02
+                color3f[] primvars:displayColor = [(0.72, 0.75, 0.8)]
+                double radius = 0.016
+            }
+        }
+
+        def PhysicsRevoluteJoint "RightWheelJoint" (
+            prepend apiSchemas = ["PhysicsDriveAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.08
+            float drive:angular:physics:maxForce = 0.7
+            float drive:angular:physics:targetVelocity = 0
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </World/Duckiebot/Chassis>
+            rel physics:body1 = </World/Duckiebot/RightWheel>
+            bool physics:collisionEnabled = 0
+            point3f physics:localPos0 = (0, -0.077, 0)
+        }
+    }
+
+    def Cube "LeftHandoffMark"
+    {
+        color3f[] primvars:displayColor = [(0.035, 0.4, 0.65)]
+        double size = 1
+        float3 xformOp:scale = (0.23, 0.02, 0.001)
+        double3 xformOp:translate = (2.48, 0.176, 0.002)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Cube "RightHandoffMark"
+    {
+        color3f[] primvars:displayColor = [(0.035, 0.4, 0.65)]
+        double size = 1
+        float3 xformOp:scale = (0.23, 0.02, 0.001)
+        double3 xformOp:translate = (2.48, -0.176, 0.002)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }
+
+    def Xform "DeliveryBox" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        float physics:mass = 0.14
+        double3 xformOp:translate = (0.222, 0, 0.037)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Cube "Crate" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </World/Materials/Box>
+            color3f[] primvars:displayColor = [(0.19, 0.44, 0.79)]
+            double size = 1
+            float3 xformOp:scale = (0.072, 0.072, 0.072)
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "TopStripe"
+        {
+            color3f[] primvars:displayColor = [(0.72, 0.83, 0.96)]
+            double size = 1
+            float3 xformOp:scale = (0.013, 0.072, 0.0004)
+            double3 xformOp:translate = (0, 0, 0.036199999999999996)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+    }
+
+    def DomeLight "AmbientLight"
+    {
+        float inputs:intensity = 450
+    }
+
+    def DistantLight "KeyLight"
+    {
+        float inputs:angle = 10
+        float inputs:intensity = 1400
+        float3 xformOp:rotateXYZ = (12, -18, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+    }
+
+    def Camera "Overview"
+    {
+        float2 clippingRange = (0.02, 30)
+        float focalLength = 0.018
+        float horizontalAperture = 0.028
+        float verticalAperture = 0.021
+        matrix4d xformOp:transform = ( (0.8479983040050879, 0.52999894000318, 0, 0), (-0.35855691397819905, 0.5736910623651184, 0.7364207387090702, -0), (0.390302210912166, -0.6244835374594655, 0.6765238322477545, 0), (2.7, -2.4, 2.6000000000000005, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}
