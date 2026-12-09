@@ -1,8 +1,8 @@
 """Author the self-contained Duckiebot demonstration stage in metres (Z up)."""
 
-import math
-
 from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
+
+from route import ROUTES
 
 
 ROBOT = "/World/Duckiebot"
@@ -14,16 +14,7 @@ WHEEL_NAMES = ("LeftWheelJoint", "RightWheelJoint")
 WHEEL_RADIUS = 0.034
 WHEEL_BASE = 0.154
 BOX_SIZE = 0.072
-STOP_X = 2.50
 LED_COLORS = {"red": (1.0, 0.025, 0.01), "green": (0.025, 1.0, 0.04), "blue": (0.02, 0.15, 1.0)}
-
-
-def track_y(x):
-    """Centre of a gentle S-shaped section with straight entry and exit."""
-    fraction = (x - 0.50) / 1.60
-    if 0 < fraction < 1:
-        return 0.19 * (1 - math.cos(math.tau * fraction)) / 2
-    return 0.0
 
 
 def color(geometry, rgb):
@@ -130,10 +121,10 @@ def make_robot(stage, start_y, start_yaw, dribble, grip, skid, box_surface):
     camera(stage, CAMERA, (0.111, 0, 0.166), (0.295, 0, -0.030))
 
 
-def paint_track(stage, gap):
+def paint_track(stage, route, gap):
     track = UsdGeom.Mesh.Define(stage, "/World/BlackLine")
-    xs = [index * 0.02 for index in range(-30, 130)]
-    points = [Gf.Vec3f(x, track_y(x) + side * 0.016, 0.001) for x in xs for side in (-1, 1)]
+    xs = [index * 0.02 for index in range(-30, round((route.stop_x + 0.08) / 0.02) + 1)]
+    points = [Gf.Vec3f(x, route.center_y(x) + side * 0.016, 0.001) for x in xs for side in (-1, 1)]
     faces = []
     for index, x in enumerate(xs[:-1]):
         if not gap or x < 0.38 or x >= 0.83:
@@ -144,13 +135,15 @@ def paint_track(stage, gap):
     track.CreateFaceVertexIndicesAttr(faces)
     track.CreateSubdivisionSchemeAttr("none")
     color(track, (0.009, 0.009, 0.009))
-    block(stage, "/World/RedStopLine", (STOP_X, 0, 0.0022), (0.055, 0.54, 0.001), (0.92, 0.012, 0.017))
+    block(stage, "/World/RedStopLine", (route.stop_x, 0, 0.0022), (0.055, 0.54, 0.001), (0.92, 0.012, 0.017))
 
 
-def build_stage(stage, *, dribble=True, start_y=0.0, start_yaw=0.0, gap=False):
+def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, start_yaw=0.0, gap=False):
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-    stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
+    world = UsdGeom.Xform.Define(stage, "/World").GetPrim()
+    world.SetCustomDataByKey("duckiebotRoute", route.name)
+    stage.SetDefaultPrim(world)
     stage.SetTimeCodesPerSecond(60)
     scene = UsdPhysics.Scene.Define(stage, "/World/PhysicsScene")
     scene.CreateGravityDirectionAttr(Gf.Vec3f(0, 0, -1))
@@ -163,13 +156,18 @@ def build_stage(stage, *, dribble=True, start_y=0.0, start_yaw=0.0, gap=False):
     grip = material(stage, "Rubber", 0.93)
     skid = material(stage, "Skid", 0.015)
     box_surface = material(stage, "Box", 0.22)
-    block(stage, "/World/Floor", (1.20, 0, -0.04), (5.5, 3.6, 0.08), (0.71, 0.73, 0.76), floor)
-    paint_track(stage, gap)
+    floor_size = (5.5, 3.6, 0.08)
+    floor_color = (0.71, 0.73, 0.76)
+    block(stage, "/World/Floor", (1.20, 0, -0.04), floor_size, floor_color, floor)
+    if route.stop_x + 0.5 > 1.20 + floor_size[0] / 2:
+        # Keep the original collider dimensions so the wheel contacts remain stable.
+        block(stage, "/World/FloorExtension", (1.20 + floor_size[0], 0, -0.04), floor_size, floor_color, floor)
+    paint_track(stage, route, gap)
     make_robot(stage, start_y, start_yaw, dribble, grip, skid, box_surface)
 
     # The blue marks show the handoff area without introducing contact surfaces.
     for side, sign in (("Left", 1), ("Right", -1)):
-        block(stage, f"/World/{side}HandoffMark", (2.48, sign * 0.176, 0.002),
+        block(stage, f"/World/{side}HandoffMark", (route.stop_x - 0.02, sign * 0.176, 0.002),
               (0.23, 0.020, 0.001), (0.035, 0.40, 0.65))
     if dribble:
         body(stage, BOX, (0.222, 0.0, BOX_SIZE / 2 + 0.001), 0.14)
@@ -182,11 +180,11 @@ def build_stage(stage, *, dribble=True, start_y=0.0, start_yaw=0.0, gap=False):
     sun.CreateIntensityAttr(1400)
     sun.CreateAngleAttr(10)
     sun.AddRotateXYZOp().Set(Gf.Vec3f(12, -18, 0))
-    camera(stage, "/World/Overview", (2.7, -2.4, 2.6), (1.2, 0, 0.0))
+    camera(stage, "/World/Overview", *route.overview())
 
 
-def export_scene(path, dribble):
+def export_scene(path, dribble, route):
     stage = Usd.Stage.Open(Sdf.Layer.CreateAnonymous("duckiebot.usda"))
-    build_stage(stage, dribble=dribble)
+    build_stage(stage, route=route, dribble=dribble)
     if not stage.GetRootLayer().Export(str(path)):
         raise RuntimeError(f"Could not export {path}")
