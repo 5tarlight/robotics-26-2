@@ -1,22 +1,28 @@
 [CmdletBinding(PositionalBinding = $false)]
 param(
-    [string]$IsaacSimDir = $env:ISAAC_SIM_DIR,
+    [string]$IsaacSimDir,
 
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$SimArguments
 )
 
 $ErrorActionPreference = 'Stop'
-if ([string]::IsNullOrWhiteSpace($IsaacSimDir)) {
-    throw 'Pass -IsaacSimDir or set ISAAC_SIM_DIR to the Isaac Sim installation directory.'
+. (Join-Path $PSScriptRoot 'isaac-install.ps1')
+
+if ($PSBoundParameters.ContainsKey('IsaacSimDir')) {
+    $sim = Resolve-IsaacSimDirectory $IsaacSimDir
+    if (-not $sim) {
+        throw "Invalid Isaac Sim installation directory '$IsaacSimDir'. Expected python.bat and kit\python\python.exe."
+    }
+    Set-Content -LiteralPath $isaacSimPathFile -Value $sim -NoNewline -Encoding utf8
+} else {
+    $sim = Get-IsaacSimDirectory
+    if (-not $sim) {
+        throw 'Pass -IsaacSimDir, set ISAAC_SIM_DIR, or run start-gui.ps1 to select the Isaac Sim installation.'
+    }
 }
-$sim = (Resolve-Path -LiteralPath $IsaacSimDir).ProviderPath
 $launcher = Join-Path $sim 'python.bat'
 $python = Join-Path $sim 'kit\python\python.exe'
-if (-not (Test-Path -LiteralPath $launcher -PathType Leaf) -or
-    -not (Test-Path -LiteralPath $python -PathType Leaf)) {
-    throw "Invalid Isaac Sim installation directory '$sim'. Expected python.bat and kit\python\python.exe."
-}
 
 $previousPython = $env:PYTHONEXE
 $previousRmw = $env:RMW_IMPLEMENTATION
