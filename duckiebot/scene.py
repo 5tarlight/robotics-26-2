@@ -1,8 +1,15 @@
 """Author the self-contained Duckiebot demonstration stage in metres (Z up)."""
 
+import os
+from pathlib import Path
+
 from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
 from route import ROUTES
+from station_geometry import (
+    ARM, ARM_BASE_FROM_STOP, BIN, BIN_FLOOR_TOP, BIN_FROM_STOP, BIN_INTERIOR, BIN_RIM,
+    BOX_SIZE, CAMERA_APERTURE, CAMERA_FOCAL, CAMERA_FROM_STOP, STATION_CAMERA,
+)
 
 
 ROBOT = "/World/Duckiebot"
@@ -13,7 +20,7 @@ BOX = "/World/DeliveryBox"
 WHEEL_NAMES = ("LeftWheelJoint", "RightWheelJoint")
 WHEEL_RADIUS = 0.034
 WHEEL_BASE = 0.154
-BOX_SIZE = 0.072
+ARM_ASSET = Path(__file__).resolve().parents[1] / "assets" / "so101" / "so101.usdc"
 LED_COLORS = {"red": (1.0, 0.025, 0.01), "green": (0.025, 1.0, 0.04), "blue": (0.02, 0.15, 1.0)}
 
 
@@ -75,13 +82,13 @@ def make_robot(stage, start_y, start_yaw, dribble, grip, skid, box_surface):
     yellow = (0.98, 0.64, 0.035)
     dark = (0.055, 0.060, 0.074)
     block(stage, f"{CHASSIS}/Shell", (0, 0, 0.029), (0.218, 0.125, 0.060), yellow, grip)
-    block(stage, f"{CHASSIS}/Bumper", (0.124, 0, 0.010), (0.025, 0.135, 0.035), dark, box_surface)
+    block(stage, f"{CHASSIS}/Bumper", (0.124, 0, -0.023), (0.025, 0.135, 0.015), dark, box_surface)
     block(stage, f"{CHASSIS}/Tray", (-0.022, 0, 0.067), (0.137, 0.113, 0.016), dark, grip)
     for side, sign in (("Left", 1), ("Right", -1)):
         block(stage, f"{CHASSIS}/{side}TrayLip", (-0.022, sign * 0.053, 0.082), (0.137, 0.008, 0.026), yellow, grip)
         if dribble:
-            block(stage, f"{CHASSIS}/{side}Guide", (0.180, sign * 0.056, 0.009),
-                  (0.100, 0.010, 0.035), yellow, box_surface)
+            block(stage, f"{CHASSIS}/{side}Guide", (0.180, sign * 0.043, -0.024),
+                  (0.100, 0.008, 0.014), yellow, box_surface)
         y = sign * WHEEL_BASE / 2
         wheel_path = f"{ROBOT}/{side}Wheel"
         wheel = body(stage, wheel_path, (0, y, WHEEL_RADIUS), 0.06)
@@ -138,6 +145,36 @@ def paint_track(stage, route, gap):
     block(stage, "/World/RedStopLine", (route.stop_x, 0, 0.0022), (0.055, 0.54, 0.001), (0.92, 0.012, 0.017))
 
 
+def make_handoff_station(stage, stop_x, surface):
+    dx, dy, dz = ARM_BASE_FROM_STOP
+    mount = UsdGeom.Xform.Define(stage, ARM)
+    mount.AddTranslateOp().Set(Gf.Vec3d(stop_x + dx, dy, dz))
+    mount.AddRotateZOp().Set(-90.0)
+    if not ARM_ASSET.is_file():
+        raise FileNotFoundError(ARM_ASSET)
+    mount.GetPrim().GetReferences().AddReference(ARM_ASSET.as_posix())
+
+    bx, by, _ = BIN_FROM_STOP
+    width, length = BIN_INTERIOR
+    wall = 0.008
+    white = (0.93, 0.93, 0.93)
+    x = stop_x + bx
+    block(stage, f"{BIN}/Bottom", (x, by, BIN_FLOOR_TOP / 2),
+          (width + 2 * wall, length + 2 * wall, BIN_FLOOR_TOP), white, surface)
+    for name, sign in (("Near", -1), ("Far", 1)):
+        block(stage, f"{BIN}/{name}X", (x + sign * (width + wall) / 2, by, BIN_RIM / 2),
+              (wall, length + 2 * wall, BIN_RIM), white, surface)
+        block(stage, f"{BIN}/{name}Y", (x, by + sign * (length + wall) / 2, BIN_RIM / 2),
+              (width, wall, BIN_RIM), white, surface)
+
+    cx, cy, height = CAMERA_FROM_STOP
+    lens = UsdGeom.Camera.Define(stage, STATION_CAMERA)
+    lens.AddTranslateOp().Set(Gf.Vec3d(stop_x + cx, cy, height))
+    lens.CreateFocalLengthAttr(CAMERA_FOCAL)
+    lens.CreateHorizontalApertureAttr(CAMERA_APERTURE)
+    lens.CreateClippingRangeAttr(Gf.Vec2f(0.02, 4.0))
+
+
 def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, start_yaw=0.0, gap=False):
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
@@ -170,10 +207,9 @@ def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, star
         block(stage, f"/World/{side}HandoffMark", (route.stop_x - 0.02, sign * 0.176, 0.002),
               (0.23, 0.020, 0.001), (0.035, 0.40, 0.65))
     if dribble:
-        body(stage, BOX, (0.222, 0.0, BOX_SIZE / 2 + 0.001), 0.14)
-        block(stage, f"{BOX}/Crate", (0, 0, 0), (BOX_SIZE,) * 3, (0.19, 0.44, 0.79), box_surface)
-        block(stage, f"{BOX}/TopStripe", (0, 0, BOX_SIZE / 2 + 0.0002),
-              (0.013, BOX_SIZE, 0.0004), (0.72, 0.83, 0.96))
+        body(stage, BOX, (0.222, 0.0, BOX_SIZE / 2 + 0.001), 0.038)
+        block(stage, f"{BOX}/Crate", (0, 0, 0), (BOX_SIZE,) * 3, (0.91, 0.012, 0.026), box_surface)
+        make_handoff_station(stage, route.stop_x, floor)
 
     UsdLux.DomeLight.Define(stage, "/World/AmbientLight").CreateIntensityAttr(450)
     sun = UsdLux.DistantLight.Define(stage, "/World/KeyLight")
@@ -186,5 +222,13 @@ def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, star
 def export_scene(path, dribble, route):
     stage = Usd.Stage.Open(Sdf.Layer.CreateAnonymous("duckiebot.usda"))
     build_stage(stage, route=route, dribble=dribble)
+    if dribble:
+        arm = stage.GetPrimAtPath(ARM)
+        try:
+            reference = Path(os.path.relpath(ARM_ASSET, path.resolve().parent)).as_posix()
+        except ValueError:  # Windows volumes can have different drive letters.
+            reference = ARM_ASSET.as_posix()
+        arm.GetReferences().ClearReferences()
+        arm.GetReferences().AddReference(reference)
     if not stage.GetRootLayer().Export(str(path)):
         raise RuntimeError(f"Could not export {path}")
