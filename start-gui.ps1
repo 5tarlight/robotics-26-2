@@ -1,21 +1,28 @@
 [CmdletBinding()]
-param()
+param([switch]$ChoosePath)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'isaac-install.ps1')
+
+$sim = Get-IsaacSimDirectory
+if ($sim -and -not $ChoosePath) {
+    & (Join-Path $PSScriptRoot 'run.ps1') --gui
+    exit $LASTEXITCODE
+}
+
 Add-Type -AssemblyName System.Windows.Forms
 
 $picker = [System.Windows.Forms.FolderBrowserDialog]::new()
 $picker.Description = 'Select the Isaac Sim installation folder containing python.bat'
 $picker.ShowNewFolderButton = $false
-if ($env:ISAAC_SIM_DIR) {
-    $picker.SelectedPath = $env:ISAAC_SIM_DIR
+if ($sim) {
+    $picker.SelectedPath = $sim
 }
 
 try {
     while ($picker.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-        $dir = $picker.SelectedPath
-        if ((Test-Path -LiteralPath (Join-Path $dir 'python.bat') -PathType Leaf) -and
-            (Test-Path -LiteralPath (Join-Path $dir 'kit\python\python.exe') -PathType Leaf)) {
+        $dir = Resolve-IsaacSimDirectory $picker.SelectedPath
+        if ($dir) {
             & (Join-Path $PSScriptRoot 'run.ps1') -IsaacSimDir $dir --gui
             exit $LASTEXITCODE
         }

@@ -4,7 +4,7 @@ Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선�
 
 ## 실행
 
-GUI에서 실행하려면 `.start-gui.ps1`을 실행한 뒤 Isaac Sim 설치 폴더를 고른다. Isaac Sim 안에 열린 **Duckiebot control** 패널에서 다음 기능을 사용할 수 있다.
+GUI에서 실행하려면 `./start-gui.ps1`을 실행한다. 사용할 경로가 없으면 설치 폴더를 고르는 창이 열리고, 선택한 경로는 Git에서 제외되는 저장소 루트의 `.isaac-sim-dir`에 저장된다. 다음 실행은 저장된 경로를 사용한다. 설치 경로를 바꾸려면 `./start-gui.ps1 -ChoosePath`를 실행한다. Isaac Sim의 **Duckiebot control** 패널에서 다음 기능을 사용할 수 있다.
 
 | 버튼 | 동작 |
 |---|---|
@@ -15,16 +15,15 @@ GUI에서 실행하려면 `.start-gui.ps1`을 실행한 뒤 Isaac Sim 설치 폴
 
 패널은 Duckiebot 전방과 인계 구역 카메라 영상, 주행 상태, 휠 명령, SO-101 작업 상태를 갱신한다. 기존 PowerShell 실행기에서는 `--gui`를 붙여 같은 패널을 열 수 있다.
 
-Isaac Sim 6.2.0 Windows에서 저장소 루트의 PowerShell을 연다. `python.bat`가 있는 설치 폴더를 `-IsaacSimDir`로 지정한다.
+Isaac Sim 6.2.0 Windows에서 저장소 루트의 PowerShell을 연다. 명령행에서도 `python.bat`가 있는 설치 폴더를 `-IsaacSimDir`로 한 번 지정하면 같은 파일에 저장된다.
 
 ```powershell
 .\run.ps1 -IsaacSimDir 'D:\NVIDIA\Isaac Sim' --headless --no-ros --verify
 ```
 
-같은 PowerShell 창에서 여러 번 실행하려면 `$env:ISAAC_SIM_DIR`을 한 번 설정한다. `-IsaacSimDir`을 함께 주면 해당 실행에서 인수로 지정한 경로가 우선한다.
+경로는 `-IsaacSimDir`, 유효한 `$env:ISAAC_SIM_DIR`, 저장된 경로 순으로 확인한다. 경로를 저장한 뒤에는 다음과 같이 실행한다.
 
 ```powershell
-$env:ISAAC_SIM_DIR = 'D:\NVIDIA\Isaac Sim'
 .\run.ps1                     # 박스 드리블
 .\run.ps1 --route slalom      # 세 굽이를 통과하는 박스 드리블
 .\run.ps1 --route slalom --gui
