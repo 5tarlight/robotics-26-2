@@ -16,7 +16,7 @@ from scene import LED_COLORS
 
 
 class DuckiebotNode(Node):
-    def __init__(self, manual, set_led, twist_to_wheels):
+    def __init__(self, manual, set_led, twist_to_wheels, *, integrated_handoff=False):
         super().__init__("duckiebot_sim")
         self.manual = manual
         self.set_led = set_led
@@ -29,6 +29,7 @@ class DuckiebotNode(Node):
         self.arrival_pub = self.create_publisher(
             Bool, "/mission/arrived", QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         )
+        self.loaded_pub = self.create_publisher(Bool, "/mission/loaded", 10) if integrated_handoff else None
         self.create_subscription(Twist, "/duckie/cmd_vel", self._on_twist, 1)
         self.create_subscription(Float64MultiArray, "/duckie/wheel_cmd", self._on_wheels, 1)
         self.create_subscription(Bool, "/mission/loaded", self._on_loaded, 10)
@@ -82,3 +83,8 @@ class DuckiebotNode(Node):
         if not self.arrived:
             self.arrival_pub.publish(Bool(data=True))
             self.arrived = True
+
+    def publish_loaded(self):
+        message = Bool(data=True)
+        self.loaded_pub.publish(message)
+        self._on_loaded(message)
