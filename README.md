@@ -4,7 +4,7 @@ Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선�
 
 ## 실행
 
-GUI에서 실행하려면 `./start-gui.ps1`을 실행한다. 사용할 경로가 없으면 설치 폴더를 고르는 창이 열리고, 선택한 경로는 Git에서 제외되는 저장소 루트의 `.isaac-sim-dir`에 저장된다. 다음 실행은 저장된 경로를 사용한다. 설치 경로를 바꾸려면 `./start-gui.ps1 -ChoosePath`를 실행한다. Isaac Sim의 **Duckiebot control** 패널에서 다음 기능을 사용할 수 있다.
+GUI에서 실행하려면 `start-gui.bat`를 더블클릭하거나 PowerShell에서 `./start-gui.ps1`을 실행한다. 사용할 경로가 없으면 설치 폴더를 고르는 창이 열리고, 선택한 경로는 Git에서 제외되는 저장소 루트의 `.isaac-sim-dir`에 저장된다. 다음 실행은 저장된 경로를 사용한다. 설치 경로를 바꾸려면 터미널에서 `./start-gui.bat -ChoosePath`를 실행한다. Isaac Sim의 **Duckiebot control** 패널에서 다음 기능을 사용할 수 있다.
 
 | 버튼 | 동작 |
 |---|---|
