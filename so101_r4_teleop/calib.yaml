@@ -1,0 +1,17 @@
+# 실습실에서 실물 leader 와 Isaac Sim 팔을 나란히 보며 채운다.
+# 방향 반대 -> sign: -1 / 일정하게 어긋남 -> offset_deg 에 차이(도)
+sign:
+  shoulder_pan: 1
+  shoulder_lift: 1
+  elbow_flex: 1
+  wrist_flex: 1
+  wrist_roll: 1
+offset_deg:
+  shoulder_pan: 0
+  shoulder_lift: 0
+  elbow_flex: 0
+  wrist_flex: 0
+  wrist_roll: 0
+# gripper: LeRobot 0~100 -> 이 각도 범위(도)
+grip_lo_deg: -10
+grip_hi_deg: 100
