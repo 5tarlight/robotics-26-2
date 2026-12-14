@@ -1,6 +1,6 @@
 # Duckiebot · Isaac Sim 물류 프로젝트
 
-Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선에서 정지한다. `dribble` 모드에서는 범퍼와 가이드로 빨간 박스를 밀고 간다. 도착 구역에는 SO-101, 상단이 열린 흰색 통, RGB-D 카메라가 있다. `dock` 모드에서는 빈 적재함으로 도킹한다.
+Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선에서 정지한다. `dribble` 모드에서는 범퍼와 가이드로 빨간 박스를 밀고 간다. `dock` 모드에서는 빈 적재함으로 도킹한다. `load` 모드는 프로젝트 안내 1.4절의 통합 미션이다: 적재 구역 작업대의 정해진 위치에 빨간 큐브와 SO-101이 있고, Duckiebot이 빈 적재함으로 도킹하면 SO-101이 경로점으로 큐브를 집어 적재함에 싣는다.
 
 ## 실행
 
@@ -27,7 +27,8 @@ Isaac Sim 6.2.0 Windows에서 저장소 루트의 PowerShell을 연다. 명령�
 .\run.ps1                     # 박스 드리블
 .\run.ps1 --route slalom      # 세 굽이를 통과하는 박스 드리블
 .\run.ps1 --route slalom --gui
-.\run.ps1 --route slalom --handoff  # 내장 SO-101 인계 활성화
+.\run.ps1 --route slalom --mode load        # 통합 미션: 도킹 → SO-101 경로점 적재 → LED blue
+.\run.ps1 --route slalom --mode load --gui  # 같은 미션을 제어판과 함께
 .\run.ps1 --mode dock         # 빈 적재함으로 도킹
 .\run.ps1 --mode manual       # ROS 2로 휠·LED 직접 제어
 .\run.ps1 --scene .\scenes\duckiebot_dribble.usda
@@ -44,10 +45,13 @@ Isaac Sim 6.2.0 Windows에서 저장소 루트의 PowerShell을 연다. 명령�
 | `/duckie/cmd_vel` | `geometry_msgs/msg/Twist` | 수동 주행 입력. `linear.x`는 m/s, `angular.z`는 rad/s. |
 | `/duckie/wheel_cmd` | `std_msgs/msg/Float64MultiArray` | 수동 주행 입력. `[왼쪽, 오른쪽]` 순서, rad/s. |
 | `/duckie_led_control` | `rcl_interfaces/srv/SetParametersAtomically` | 문자열 매개변수 `color` 한 개로 `red`, `green`, `blue` 지정. |
-| `/mission/arrived` | `std_msgs/msg/Bool` | Duckiebot → 팀 미션 노드. 정지 후 `true`를 한 번 발행한다. 내장 인계가 켜져 있으면 집기 공간 확보를 위한 후진이 끝난 뒤 발행한다. Reliable, Transient Local, depth 1. |
-| `/mission/loaded` | `std_msgs/msg/Bool` | 팀 미션 노드 또는 내장 SO-101 → Duckiebot. 도착 이후 처음 받은 `true`에 LED를 파란색으로 변경. Reliable, Volatile. |
+| `/mission/arrived` | `std_msgs/msg/Bool` | Duckiebot → 팀 미션 노드. 정지 후 `true`를 한 번 발행한다. Reliable, Transient Local, depth 1. |
+| `/mission/loaded` | `std_msgs/msg/Bool` | SO-101 팔 제어 노드(`so101_sim`) → Duckiebot. 경로점 실행이 끝나면 `true`를 한 번 발행한다. Duckiebot은 도착 이후 처음 받은 `true`에 LED를 파란색으로 변경. Reliable, Volatile. |
+| `/so101/joint_states` | `sensor_msgs/msg/JointState` | SO-101 → 구독자. 6관절 현재각, rad, `shoulder_pan … gripper` 순서. |
+| `/so101/joint_command` | `sensor_msgs/msg/JointState` | leader arm 원격조작 노드 → SO-101. rad. `teleop` 모드에서만 적용. |
+| `/so101/mode` | `std_msgs/msg/String` | `teleop`이면 원격조작, 그 외(`auto` 등)는 경로점 재생. 한 번에 하나만 팔을 명령한다. |
 
-팀 미션 노드는 시작할 때 `/mission/arrived`를 구독하고 `true`를 처음 받으면 박스를 인계받거나 SO-101 적재를 시작한다. 늦게 시작하는 구독자는 `TRANSIENT_LOCAL`을 사용하면 같은 실행의 도착 메시지를 받을 수 있다. 미션 노드도 현재 실행에서 신호를 한 번만 처리해야 한다. Duckiebot은 도착 전 또는 완료 후의 `/mission/loaded`를 무시한다. 수동 모드에서는 세 LED 색을 모두 시험할 수 있다.
+SO-101 팔 제어 노드(`so101_sim`)는 `/mission/arrived`를 Transient Local로 구독하고 `true`를 처음 받으면 경로점 적재를 시작한다. 두 번째 도착 신호와 `false`는 무시하고, `/mission/loaded`는 도착 신호를 받은 뒤 경로점이 끝났을 때 한 번만 발행한다. `--no-ros`에서는 토픽이 없으므로 도착 시점에 직접 시작한다. 늦게 시작하는 구독자는 `TRANSIENT_LOCAL`을 사용하면 같은 실행의 도착 메시지를 받을 수 있다. 미션 노드도 현재 실행에서 신호를 한 번만 처리해야 한다. Duckiebot은 도착 전 또는 완료 후의 `/mission/loaded`를 무시한다. 수동 모드에서는 세 LED 색을 모두 시험할 수 있다.
 
 ```text
 ros2 topic info /duckie/camera/image_raw --verbose
@@ -69,15 +73,17 @@ ros2 topic pub --once /mission/loaded std_msgs/msg/Bool "{data: true}"
 - 영상처리는 화면 높이 34–66%에서 어둡고 채도가 낮은 픽셀을 찾아 라인 중심을 구한다. 화면 중심 기준 정규화 오차 `e`에 `ω = −3.1e`를 적용한다. 빨간 픽셀이 행 너비의 43%를 넘는 행이 3개 이상이면 정지선 후보로 보고 감속한다. 해당 행들의 중앙값이 화면 높이의 65% 이상인 프레임을 3개 연속 확인하면 정지 상태를 유지한다. 진행 기준을 잃으면 속도를 0으로 내리고 영상에서 라인이나 정지선이 다시 검출될 때까지 기다린다. 시뮬레이터 위치는 `--verify`에서 결과를 측정할 때만 읽는다.
 - 기본 코스의 도킹 위치는 `(2.29, 0.00) m`, 박스 인계 기준은 `(2.47, 0.00) m`다. 두 코스의 도킹 허용 오차는 X ±0.08 m, Y ±0.05 m, yaw ±12°다. 박스 인계 허용 오차는 X ±0.10 m, Y ±0.13 m다. 팀 씬의 SO-101 위치와 실제 작업 범위를 기준으로 최종 허용 오차를 조정한다.
 
-## SO-101 인계
+## SO-101 경로점 적재 (`--mode load`)
 
-기본·슬라럼 씬은 공식 SO-101 follower arm 모델과 안쪽 폭·길이가 각각 10.4cm인 흰색 통을 사용한다. GUI에서는 도킹 후 내장 인계가 시작된다. 명령행에서는 `--handoff`로 활성화한다. 별도 팀 제어 노드가 팔을 제어하는 경우 일반 명령행 드리블을 사용한다.
+적재 구역(정지선 기준, m): 높이 0.08 m 흰 작업대 `/World/LoadingTable`(x −0.55~−0.10, y 0.14~0.36), 그 위에 SO-101 베이스 `(−0.25, 0.21)`과 빨간 큐브 `/World/Cube`(한 변 0.042 m, 0.038 kg, 중심 `(−0.45, 0.21)`)를 둔다. 값은 `duckiebot/station_geometry.py`에 있다. 작업대는 바닥에 둔 팔로는 적재함 윗면(높이 0.109 m) 위에서 그리퍼를 아래로 향하게 할 수 없어서 넣었다. Duckiebot은 `dock`과 같은 차체(가이드 없음)로 정지선에서 멈추고, 0.3 s 뒤 LED green과 `/mission/arrived`를 낸다. 후진하지 않는다.
 
-Duckiebot은 박스를 정지선 근처에 두고 바퀴 엔코더 기준으로 약 10cm 후진한다. 멈춘 뒤 도착 신호를 보내고 바퀴 목표 속도를 0으로 유지한다. 이 공간이 있어야 SO-101 손가락이 Duckiebot의 범퍼나 전방 카메라에 걸리지 않고 내려올 수 있다.
+SO-101은 **경로점 방식**으로 큐브를 옮긴다(프로젝트 안내 1.3절, R3). 큐브 위치와 적재함 위치(도킹한 차체 x = 정지선 −0.232 m, 적재함 중심은 차체 기준 x −0.022 m)는 고정값으로 보고, 접근·파지·들어올리기·적재함 위 이동·내리기·놓기·빠지기 경로점 10개를 관절 공간 표 `WAYPOINTS`(`arm_control.py`)로 둔다. 표는 `python duckiebot/make_waypoints.py --write`가 URDF 역기구학으로 **한 번** 계산한 값이며, 실행 중에는 카메라·영상처리·역기구학을 쓰지 않는다. 같은 스크립트가 보간 경로의 관절 위치가 Duckiebot·작업대와 겹치지 않는지 대략 확인한다. 그리퍼는 적재함의 열린 앞뒤 방향(x)으로 벌어지게 해서 좌우 턱에 걸리지 않게 했다.
 
-작업대의 고정 RGB-D 카메라는 적색 픽셀과 박스 높이를 이용해 바닥의 빨간 정지선과 박스를 구별한다. 연속 4프레임에서 위치가 안정되면 카메라 보정값으로 3차원 목표를 계산한다. SO-101은 URDF의 관절 기구학으로 역기구학을 풀고, 관절 엔코더에 해당하는 각도를 피드백으로 사용해 접근·집기·이동·놓기를 실행한다. 카메라가 흰색 통 안의 박스를 확인하면 완료한다. 탐지·도달·피드백 시간 초과 시 팔의 작업을 중단한다. 시뮬레이터의 물체 좌표는 `--verify` 결과 측정에만 사용한다.
+경로점 사이는 양 끝 속도가 0인 3차 다항식 `q(s) = q0 + (q1 − q0)(3s² − 2s³)`으로 보간하고, 구간 시간은 최대 관절 속도가 0.8 rad/s를 넘지 않게 `T = max(0.6, 1.5·max|Δq|/0.8)` s(그리퍼만 움직이면 0.8 s)로 정한다. 관절 엔코더 값은 경로점 도달 확인(관절 오차 0.055 rad, 큐브를 든 구간은 그리퍼 끝 위치 18 mm)과 시간 초과(보간 후 3 s) 판정에만 쓴다. 도달하지 못하면 그 자리에서 멈추고 `/mission/loaded`를 보내지 않는다. 작업대 카메라는 패널 화면 표시용으로만 남겨 둔다. `--arm-log <파일.csv>`를 주면 관절 명령·측정값을 10 Hz로 기록한다.
 
-모델의 버전과 라이선스는 [SO-101 에셋 정보](assets/so101/README.md)에 있다. 씬을 다른 PC로 복사할 때는 `assets/so101/so101.usdc`도 저장소의 상대 경로에 함께 둔다.
+**도킹 허용 범위(적재 기준)**: 적재함 안쪽은 길이 0.137 m(앞뒤 열림), 좌우 턱 사이 0.098 m이고 큐브는 0.042 m라서, 경로점이 가정한 도킹 위치에서 차체가 X ±0.04 m, Y ±0.025 m 안에 서야 큐브가 적재함 안에 놓인다. yaw는 ±12°에서도 큐브 대각 폭이 턱 사이보다 좁다. `--verify` 출력의 `docked_vs_waypoint_design_m`(가정한 도킹 x와의 차이)가 이 범위를 넘으면 `station_geometry.DOCKED_CHASSIS_X`를 실측값으로 고치고 `make_waypoints.py --write`를 다시 실행한다. 시뮬레이터의 물체 좌표는 `--verify` 결과 측정에만 사용한다.
+
+`scenes/*.usda`는 이전 장면(흰 통)이다. 새 장면은 `.\run.ps1 --route slalom --mode load --export .\scenes\duckiebot_slalom_load.usda`로 다시 내보낸다.
 
 ## 시험 명령
 
@@ -92,10 +98,10 @@ Duckiebot은 박스를 정지선 근처에 두고 바퀴 엔코더 기준으로 
 .\run.ps1 --route slalom --headless --no-ros --verify --start-y -0.015 --start-yaw 3
 .\run.ps1 --scene .\scenes\duckiebot_slalom.usda --headless --verify
 .\run.ps1 --route slalom --headless --no-ros --verify --gap --max-seconds 5
-.\run.ps1 --scene .\scenes\duckiebot_dribble.usda --headless --no-ros --verify --handoff
-.\run.ps1 --scene .\scenes\duckiebot_slalom.usda --headless --verify --handoff
-.\run.ps1 --route slalom --headless --no-ros --verify --handoff --start-y 0.015 --start-yaw -3
-.\run.ps1 --route slalom --headless --no-ros --verify --handoff --start-y -0.015 --start-yaw 3
+.\run.ps1 --route slalom --mode load --headless --no-ros --verify --arm-log B-01_arm_log.csv
+.\run.ps1 --route slalom --mode load --headless --verify            # ROS 2 신호 경로 (/mission/arrived → /mission/loaded)
+.\run.ps1 --route slalom --mode load --headless --no-ros --verify --start-y 0.015 --start-yaw -3
+.\run.ps1 --route slalom --mode load --headless --no-ros --verify --start-y -0.015 --start-yaw 3
 ```
 
 `--verify`는 카메라 프레임 수, 시뮬레이션 시간, 최종 위치·방향, 박스의 X 방향 이동량, 도착 여부를 JSON 한 줄로 출력한다. 저장소의 코스에서 주행 중 중심선과 Duckiebot의 최대 Y 편차가 0.10 m 이내인지도 확인한다. `--gap`은 검은 선 일부가 끊겼을 때 정지하고 도착 신호를 내지 않는지 확인한다.
@@ -124,7 +130,7 @@ ROS 2 시험에서는 별도 구독자가 카메라 영상 211개와 도착 메�
 
 저장한 USD를 열어 수동 ROS 2 명령도 시험했다. 좌·우 각속도 실측값은 왼쪽만 명령할 때 `(2.68, 0.26)`, 오른쪽만 명령할 때 `(0.36, 2.74)`, 전진 `(2.29, 2.30)`, 제자리 좌회전 `(−1.18, 0.86)`, 정지 `(−0.003, −0.001)` rad/s였다.
 
-### 빨간 박스 인계 시험
+### 빨간 박스 인계 시험 (이전 방식: 카메라 + 흰 통, 참고용)
 
 | 시험 | 초기 조건 | 박스 전방 이동 (m) | 통 안 최종 박스 좌표 (m) | 도착 신호부터 종료까지 Duckiebot 위치 변화 |
 |---|---|---|---|---|

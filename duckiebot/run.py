@@ -7,16 +7,17 @@ import time
 from pathlib import Path
 
 from route import ROUTES
-from station_geometry import DOCK_CLEARANCE
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("dribble", "dock", "manual"), default="dribble")
+    parser.add_argument("--mode", choices=("dribble", "dock", "load", "manual"), default="dribble",
+                        help="load: PDF integrated mission (dock with an empty tray, SO-101 loads the fixed cube).")
     parser.add_argument("--route", choices=ROUTES, help="Select a built-in course (default: basic).")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--gui", action="store_true", help="Start paused with the interactive control panel.")
-    parser.add_argument("--handoff", action="store_true", help="After docking, have the built-in SO-101 place the box in the bin.")
+    parser.add_argument("--handoff", action="store_true", help="Kept for old commands. The SO-101 always loads in --mode load.")
+    parser.add_argument("--arm-log", type=Path, help="Write the SO-101 joint command log (CSV, 10 Hz) to this file.")
     parser.add_argument("--no-ros", action="store_true", help="Run locally without ROS 2 I/O.")
     parser.add_argument("--start-y", type=float, default=0.0, help="Initial lateral offset in metres.")
     parser.add_argument("--start-yaw", type=float, default=0.0, help="Initial heading in degrees.")
@@ -30,8 +31,8 @@ def parse_args():
         parser.error("--verify requires an automatic mode")
     if args.gui and (args.headless or args.verify or args.export):
         parser.error("--gui requires an interactive simulation")
-    if args.handoff and args.mode != "dribble":
-        parser.error("--handoff requires dribble mode")
+    if args.handoff and args.mode != "load":
+        parser.error("--handoff requires --mode load (the SO-101 loads the cube into the Duckiebot tray)")
     if args.mode == "manual" and args.no_ros:
         parser.error("manual mode requires ROS 2")
     if args.scene is not None:
@@ -48,7 +49,8 @@ def parse_args():
     return args
 
 
-def verify_result(robot, box, follower, args, route, metrics, initial_box_x, handoff, box_at_arrival, parked_xy):
+def verify_result(robot, box, follower, args, route, metrics, initial_box_x, handoff, box_at_arrival, parked_xy,
+                  cube=None, led_color=None):
     position, orientation = robot.get_world_poses()
     x, y, _ = map(float, position.numpy()[0])
     qw, qx, qy, qz = map(float, orientation.numpy()[0])
@@ -65,7 +67,7 @@ def verify_result(robot, box, follower, args, route, metrics, initial_box_x, han
         "arrived": follower.docked,
     }
     track_error = metrics.get("max_track_y_error_m", 0.0)
-    target_x = route.stop_x - 0.21 - (DOCK_CLEARANCE if handoff is not None else 0.0)
+    target_x = route.stop_x - 0.21
     passed = (follower.docked and abs(x - target_x) <= 0.08
               and abs(y) <= 0.05 and abs(yaw) <= 12.0 and track_error <= 0.10)
     if box is not None:
@@ -76,18 +78,29 @@ def verify_result(robot, box, follower, args, route, metrics, initial_box_x, han
         result["box_travel_m"] = round(arrival_x - initial_box_x, 4)
         passed = (passed and abs(arrival_x - (route.stop_x - 0.03)) <= 0.10
                   and abs(arrival_y) <= 0.13 and 0.015 <= arrival_z <= 0.055)
-        if handoff is not None:
-            from station_geometry import BIN_FLOOR_TOP, BIN_FROM_STOP, BIN_INTERIOR, BIN_RIM, BOX_SIZE
+    if handoff is not None:
+        from station_geometry import BOX_SIZE, DOCKED_CHASSIS_X, TRAY_INNER, TRAY_OFFSET_X, TRAY_TOP
 
-            bx, by, _ = BIN_FROM_STOP
-            inside = (abs(box_x - route.stop_x - bx) < (BIN_INTERIOR[0] - BOX_SIZE) / 2
-                      and abs(box_y - by) < (BIN_INTERIOR[1] - BOX_SIZE) / 2
-                      and BIN_FLOOR_TOP <= box_z < BIN_RIM)
-            result["handoff"] = handoff.status
-            result["box_in_bin"] = bool(inside)
-            drift = math.dist(parked_xy, (x, y)) if parked_xy is not None else None
-            result["duckie_drift_after_arrival_m"] = round(drift, 4) if drift is not None else None
-            passed = passed and handoff.complete and inside and drift is not None and drift <= 0.02
+        # 적재함 안 판정: 큐브 중심을 Duckiebot 차체 좌표로 바꿔 적재함 안쪽·윗면 높이와 비교 (평가용 실측)
+        cube_x, cube_y, cube_z = map(float, cube.get_world_poses()[0].numpy()[0])
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        local_x = c * (cube_x - x) + s * (cube_y - y)
+        local_y = -s * (cube_x - x) + c * (cube_y - y)
+        inside = (abs(local_x - TRAY_OFFSET_X) < (TRAY_INNER[0] - BOX_SIZE) / 2
+                  and abs(local_y) < (TRAY_INNER[1] - BOX_SIZE) / 2
+                  and TRAY_TOP <= cube_z - BOX_SIZE / 2 + 0.003 and cube_z < TRAY_TOP + BOX_SIZE)
+        result["cube_xyz_m"] = [round(cube_x, 4), round(cube_y, 4), round(cube_z, 4)]
+        result["cube_in_tray_local_m"] = [round(local_x - TRAY_OFFSET_X, 4), round(local_y, 4)]
+        result["docked_chassis_from_stop_m"] = [round(parked_xy[0] - route.stop_x, 4), round(parked_xy[1], 4)] if parked_xy else None
+        result["docked_vs_waypoint_design_m"] = (round(parked_xy[0] - route.stop_x - DOCKED_CHASSIS_X, 4)
+                                                 if parked_xy else None)
+        result["handoff"] = handoff.status
+        result["cube_in_tray"] = bool(inside)
+        result["final_led"] = led_color
+        drift = math.dist(parked_xy, (x, y)) if parked_xy is not None else None
+        result["duckie_drift_after_arrival_m"] = round(drift, 4) if drift is not None else None
+        passed = (passed and handoff.complete and inside and led_color == "blue"
+                  and drift is not None and drift <= 0.02)
     if args.gap:
         passed = not follower.docked and 0.04 <= x <= 0.50 and follower.observation.line_error is None
     result["passed"] = bool(passed and metrics["camera_frames"] > 5)
@@ -127,13 +140,14 @@ def run_scene(app, args, panel):
     from follower import Follower
     from scene import BOX, CAMERA, CHASSIS, LED, LED_COLORS, WHEEL_BASE, WHEEL_NAMES, WHEEL_RADIUS
     from scene import build_stage, color, export_scene
-    from station_geometry import ARM_ROOT, CAMERA_RESOLUTION, STATION_CAMERA
+    from station_geometry import ARM_ROOT, CAMERA_RESOLUTION, CUBE, STATION_CAMERA
 
-    dribble = args.mode != "dock"
+    dribble = args.mode in ("dribble", "manual")
+    load = args.mode == "load"
     route = ROUTES[args.route or "basic"]
     if args.export is not None:
         args.export.parent.mkdir(parents=True, exist_ok=True)
-        export_scene(args.export, dribble, route)
+        export_scene(args.export, dribble, route, station=load)
         print(f"Exported {args.export.resolve()}", flush=True)
         return 0
 
@@ -147,7 +161,8 @@ def run_scene(app, args, panel):
     stage = usd_context.get_stage()
     known_route = True
     if args.scene is None:
-        build_stage(stage, route=route, dribble=dribble, start_y=args.start_y, start_yaw=args.start_yaw, gap=args.gap)
+        build_stage(stage, route=route, dribble=dribble, start_y=args.start_y, start_yaw=args.start_yaw, gap=args.gap,
+                    station=load)
     else:
         for path in (CHASSIS, CAMERA, LED):
             if not stage.GetPrimAtPath(path).IsValid():
@@ -157,29 +172,32 @@ def run_scene(app, args, panel):
         if known_route:
             route = ROUTES[route_name]
     station_available = bool(stage.GetPrimAtPath(STATION_CAMERA)) and bool(stage.GetPrimAtPath(ARM_ROOT))
-    handoff_enabled = dribble and (args.handoff or panel is not None) and station_available
-    if args.handoff and not handoff_enabled:
-        raise RuntimeError("--handoff requires a scene with the calibrated handoff station")
+    handoff_enabled = load and station_available
+    if load and not station_available:
+        raise RuntimeError("--mode load requires a scene with the SO-101 loading station")
     max_seconds = args.max_seconds or (route.verification_seconds + (30 if handoff_enabled else 0))
     sensor = CameraSensor(RtxCamera(CAMERA), resolution=(240, 320), annotators=["rgb"])
     station_sensor = None
-    if handoff_enabled or (panel is not None and stage.GetPrimAtPath(STATION_CAMERA)):
-        annotators = ["rgb", "distance_to_image_plane"] if handoff_enabled else ["rgb"]
-        station_sensor = CameraSensor(RtxCamera(STATION_CAMERA), resolution=CAMERA_RESOLUTION, annotators=annotators)
+    # B-1 경로점 방식: 작업대 카메라는 패널 화면 표시용으로만 쓰고 팔 제어에는 쓰지 않는다.
+    if panel is not None and stage.GetPrimAtPath(STATION_CAMERA):
+        station_sensor = CameraSensor(RtxCamera(STATION_CAMERA), resolution=CAMERA_RESOLUTION, annotators=["rgb"])
     led = UsdGeom.Cube.Get(stage, LED)
     if not args.headless:
         eye, target = route.overview()
         set_camera_view(eye=list(eye), target=list(target))
 
+    led_state = {"color": "red"}
+
     def set_led(name):
         color(led, LED_COLORS[name])
+        led_state["color"] = name
         print(f"LED {name}", flush=True)
 
     def to_wheels(v, omega):
         half_track = omega * WHEEL_BASE / 2
         return (v - half_track) / WHEEL_RADIUS, (v + half_track) / WHEEL_RADIUS
 
-    rclpy, node = None, None
+    rclpy, node, so101_node = None, None, None
     if not args.no_ros:
         enable_extension("isaacsim.ros2.bridge")
         app.update()
@@ -187,7 +205,8 @@ def run_scene(app, args, panel):
         from ros_io import DuckiebotNode
 
         rclpy.init(args=[])
-        node = DuckiebotNode(args.mode == "manual", set_led, to_wheels, integrated_handoff=handoff_enabled)
+        # /mission/loaded 는 SO-101 팔 제어 노드(so101_ros.py)가 발행하고 Duckiebot 노드는 구독만 한다.
+        node = DuckiebotNode(args.mode == "manual", set_led, to_wheels, integrated_handoff=False)
 
     try:
         app.update()
@@ -196,23 +215,29 @@ def run_scene(app, args, panel):
         robot = Articulation(CHASSIS)
         indices = [robot.dof_names.index(name) for name in WHEEL_NAMES]
         box = RigidPrim(BOX) if args.verify and dribble else None
+        cube = RigidPrim(CUBE) if args.verify and handoff_enabled else None
         initial_box_x = float(box.get_world_poses()[0].numpy()[0, 0]) if box is not None else None
         box_at_arrival = None
         parked_xy = None
         handoff = arm = arm_dofs = None
-        if handoff_enabled:
-            from arm_control import Handoff, JOINTS
+        if station_available:
+            from arm_control import ArmKinematics, Handoff, JOINTS
 
             arm = Articulation(ARM_ROOT)
             arm_dofs = [arm.dof_names.index(name) for name in JOINTS]
-            handoff = Handoff()
+            if handoff_enabled:
+                handoff = Handoff(log_path=args.arm_log)  # 고정 경로점 표 + 3차 보간 재생 (arm_control.py)
+            if node is not None:
+                from so101_ros import So101RosNode
+
+                kinematics = ArmKinematics()
+                so101_node = So101RosNode((*kinematics.lower, -0.174533), (*kinematics.upper, 1.74533),
+                                          on_arrived=handoff.start if handoff is not None else None)
+        arm_hold = None
         follower = Follower()
         wheels = (0.0, 0.0)
         signal_tick = None
         loaded_tick = None
-        release_tick = None
-        released_distance = 0.0
-        encoder_previous = None
         tick = image_count = 0
         max_error = max_red_row = max_track_error = 0.0
         manual = args.mode == "manual"
@@ -265,15 +290,30 @@ def run_scene(app, args, panel):
 
             if node is not None:
                 rclpy.spin_once(node, timeout_sec=0.0)
+            if so101_node is not None:
+                rclpy.spin_once(so101_node, timeout_sec=0.0)
             if manual:
                 wheels = node.wheel_command()
-            if release_tick is not None and signal_tick is None:
-                wheels = to_wheels(-0.075, 0.0)
 
             robot.set_dof_velocity_targets(wheels, dof_indices=indices)
-            if handoff is not None:
+            if arm is not None:
                 measured = arm.get_dof_positions(dof_indices=arm_dofs).numpy()[0]
-                arm.set_dof_position_targets(handoff.tick(measured), dof_indices=arm_dofs)
+                if so101_node is not None:
+                    so101_node.publish_state(measured)
+                if so101_node is not None and so101_node.teleop:
+                    # R4 원격조작: 내장 적재 제어는 멈추고 leader arm 명령만 적용
+                    if arm_hold is None:
+                        arm_hold = measured.copy()
+                    command = so101_node.teleop_command()
+                    if command is not None:
+                        arm_hold = command
+                    arm.set_dof_position_targets(arm_hold, dof_indices=arm_dofs)
+                else:
+                    if arm_hold is not None and handoff is not None:
+                        handoff.resume_from(measured)  # 원격조작 뒤 현재 자세부터 현재 구간을 다시 보간
+                    arm_hold = None
+                    if handoff is not None:
+                        arm.set_dof_position_targets(handoff.tick(measured), dof_indices=arm_dofs)
             read_camera = single_step or tick % 3 == 0
             context.step(render=read_camera or (not args.headless and panel is None))
             tick += 1
@@ -310,52 +350,31 @@ def run_scene(app, args, panel):
                         arm_status = f" · SO-101: {handoff.status}" if handoff is not None else ""
                         panel.show(f"{route.name} · {status} · wheels {wheels[0]:.1f} / {wheels[1]:.1f}",
                                    f"{tick / 60:.1f} s · {panel.speed}×{arm_status}")
-                if station_sensor is not None and (panel is not None or handoff.phase in ("find", "confirm")):
+                if station_sensor is not None:
                     station_rgb, _ = station_sensor.get_data("rgb")
                     if station_rgb is not None:
-                        station_frame = station_rgb.numpy()
-                        if panel is not None:
-                            panel.upload(station_frame, station=True)
-                        if handoff is not None and handoff.phase in ("find", "confirm"):
-                            depth, _ = station_sensor.get_data("distance_to_image_plane")
-                            if depth is not None:
-                                handoff.frame(station_frame, depth.numpy(), measured)
+                        panel.upload(station_rgb.numpy(), station=True)
 
-            if follower.docked and signal_tick is None and (handoff is None or handoff.phase != "failed"):
-                if handoff is None:
-                    signal_tick = tick + 18
-                else:
-                    encoder = robot.get_dof_positions(dof_indices=indices).numpy()[0]
-                    if release_tick is None:
-                        release_tick = tick
-                    else:
-                        wheel_delta = (encoder - encoder_previous + math.pi) % math.tau - math.pi
-                        released_distance -= WHEEL_RADIUS * float(np.mean(wheel_delta))
-                    encoder_previous = encoder
-                    if released_distance >= DOCK_CLEARANCE:
-                        wheels = (0.0, 0.0)
-                        signal_tick = tick + 24
-                    elif tick - release_tick > 220:
-                        wheels = (0.0, 0.0)
-                        handoff.fail("Duckiebot encoder clearance timed out")
-                        release_tick = None
+            if follower.docked and signal_tick is None:
+                signal_tick = tick + 18  # 정지 후 0.3 s 기다렸다가 도착 신호 (빈 적재함이라 후진하지 않음)
             if tick == signal_tick:
                 set_led("green")
                 if node is not None:
                     node.publish_arrival()
                 if box is not None:
                     box_at_arrival = tuple(map(float, box.get_world_poses()[0].numpy()[0]))
+                if box is not None or cube is not None:
                     parked_xy = tuple(map(float, robot.get_world_poses()[0].numpy()[0, :2]))
-                if handoff is not None:
-                    handoff.start()
+                if handoff is not None and so101_node is None:
+                    handoff.start()  # --no-ros: 토픽이 없으므로 직접 시작. ROS 2 에서는 /mission/arrived 수신으로 시작
                 print("Docked at red stop line", flush=True)
             if handoff is not None and handoff.complete and loaded_tick is None:
                 loaded_tick = tick
-                if node is not None:
-                    node.publish_loaded()
+                if so101_node is not None:
+                    so101_node.publish_loaded()  # Duckiebot 노드가 구독해서 LED blue
                 else:
                     set_led("blue")
-                print("SO-101 placed the box in the bin (camera confirmed)", flush=True)
+                print("SO-101 waypoints finished -> /mission/loaded", flush=True)
 
             terminal_tick = signal_tick if handoff is None else loaded_tick
             failed = handoff is not None and handoff.phase == "failed"
@@ -368,7 +387,8 @@ def run_scene(app, args, panel):
                 }
                 if known_route:
                     metrics["max_track_y_error_m"] = round(max_track_error, 4)
-                return verify_result(robot, box, follower, args, route, metrics, initial_box_x, handoff, box_at_arrival, parked_xy)
+                return verify_result(robot, box, follower, args, route, metrics, initial_box_x, handoff, box_at_arrival,
+                                     parked_xy, cube=cube, led_color=led_state["color"])
             if panel is not None:
                 if single_step:
                     context.pause()
@@ -381,6 +401,10 @@ def run_scene(app, args, panel):
         context.stop()
         del sensor, station_sensor
         SimulationContext.clear_instance()
+        if handoff is not None:
+            handoff.close()
+        if so101_node is not None:
+            so101_node.destroy_node()
         if node is not None:
             node.destroy_node()
         if rclpy is not None and rclpy.ok():

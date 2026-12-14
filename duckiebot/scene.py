@@ -7,8 +7,8 @@ from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
 from route import ROUTES
 from station_geometry import (
-    ARM, ARM_BASE_FROM_STOP, BIN, BIN_FLOOR_TOP, BIN_FROM_STOP, BIN_INTERIOR, BIN_RIM,
-    BOX_SIZE, CAMERA_APERTURE, CAMERA_FOCAL, CAMERA_FROM_STOP, STATION_CAMERA,
+    ARM, ARM_BASE_FROM_STOP, BOX_SIZE, CAMERA_APERTURE, CAMERA_FOCAL, CAMERA_FROM_STOP, CUBE, CUBE_FROM_STOP,
+    CUBE_MASS, STATION_CAMERA, TABLE, TABLE_CENTER, TABLE_SIZE, TABLE_TOP,
 )
 
 
@@ -145,7 +145,11 @@ def paint_track(stage, route, gap):
     block(stage, "/World/RedStopLine", (route.stop_x, 0, 0.0022), (0.055, 0.54, 0.001), (0.92, 0.012, 0.017))
 
 
-def make_handoff_station(stage, stop_x, surface):
+def make_loading_station(stage, stop_x, surface, box_surface):
+    """PDF 1.4 적재 구역: 작업대 위 SO-101과 고정 위치의 빨간 큐브. Duckiebot은 빈 적재함으로 도킹한다."""
+    (tx, ty), (length, width) = TABLE_CENTER, TABLE_SIZE
+    block(stage, TABLE, (stop_x + tx, ty, TABLE_TOP / 2), (length, width, TABLE_TOP), (0.93, 0.93, 0.93), surface)
+
     dx, dy, dz = ARM_BASE_FROM_STOP
     mount = UsdGeom.Xform.Define(stage, ARM)
     mount.AddTranslateOp().Set(Gf.Vec3d(stop_x + dx, dy, dz))
@@ -154,18 +158,9 @@ def make_handoff_station(stage, stop_x, surface):
         raise FileNotFoundError(ARM_ASSET)
     mount.GetPrim().GetReferences().AddReference(ARM_ASSET.as_posix())
 
-    bx, by, _ = BIN_FROM_STOP
-    width, length = BIN_INTERIOR
-    wall = 0.008
-    white = (0.93, 0.93, 0.93)
-    x = stop_x + bx
-    block(stage, f"{BIN}/Bottom", (x, by, BIN_FLOOR_TOP / 2),
-          (width + 2 * wall, length + 2 * wall, BIN_FLOOR_TOP), white, surface)
-    for name, sign in (("Near", -1), ("Far", 1)):
-        block(stage, f"{BIN}/{name}X", (x + sign * (width + wall) / 2, by, BIN_RIM / 2),
-              (wall, length + 2 * wall, BIN_RIM), white, surface)
-        block(stage, f"{BIN}/{name}Y", (x, by + sign * (length + wall) / 2, BIN_RIM / 2),
-              (width, wall, BIN_RIM), white, surface)
+    cx, cy, cz = CUBE_FROM_STOP
+    body(stage, CUBE, (stop_x + cx, cy, cz + 0.001), CUBE_MASS)
+    block(stage, f"{CUBE}/Crate", (0, 0, 0), (BOX_SIZE,) * 3, (0.91, 0.012, 0.026), box_surface)
 
     cx, cy, height = CAMERA_FROM_STOP
     lens = UsdGeom.Camera.Define(stage, STATION_CAMERA)
@@ -175,7 +170,7 @@ def make_handoff_station(stage, stop_x, surface):
     lens.CreateClippingRangeAttr(Gf.Vec2f(0.02, 4.0))
 
 
-def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, start_yaw=0.0, gap=False):
+def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, start_yaw=0.0, gap=False, station=False):
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     world = UsdGeom.Xform.Define(stage, "/World").GetPrim()
@@ -209,7 +204,8 @@ def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, star
     if dribble:
         body(stage, BOX, (0.222, 0.0, BOX_SIZE / 2 + 0.001), 0.038)
         block(stage, f"{BOX}/Crate", (0, 0, 0), (BOX_SIZE,) * 3, (0.91, 0.012, 0.026), box_surface)
-        make_handoff_station(stage, route.stop_x, floor)
+    if station:
+        make_loading_station(stage, route.stop_x, floor, box_surface)
 
     UsdLux.DomeLight.Define(stage, "/World/AmbientLight").CreateIntensityAttr(450)
     sun = UsdLux.DistantLight.Define(stage, "/World/KeyLight")
@@ -219,10 +215,10 @@ def build_stage(stage, *, route=ROUTES["basic"], dribble=True, start_y=0.0, star
     camera(stage, "/World/Overview", *route.overview())
 
 
-def export_scene(path, dribble, route):
+def export_scene(path, dribble, route, station=False):
     stage = Usd.Stage.Open(Sdf.Layer.CreateAnonymous("duckiebot.usda"))
-    build_stage(stage, route=route, dribble=dribble)
-    if dribble:
+    build_stage(stage, route=route, dribble=dribble, station=station)
+    if station:
         arm = stage.GetPrimAtPath(ARM)
         try:
             reference = Path(os.path.relpath(ARM_ASSET, path.resolve().parent)).as_posix()
