@@ -24,7 +24,7 @@ robotics-26-2/
 ├── run.ps1, start-gui.ps1, start-gui.bat, isaac-install.ps1   # 실행·설치 스크립트
 ├── duckiebot/          # Isaac Sim 시뮬레이션 (run.py, scene.py, follower.py, arm_control.py,
 │                       #   make_waypoints.py, so101_ros.py, ros_io.py, panel.py, route.py, station_geometry.py)
-├── scenes/             # duckiebot_dribble.usda, duckiebot_slalom.usda
+├── scenes/             # duckiebot_dribble.usda, duckiebot_slalom.usda, duckiebot_slalom_load.usda(통합 미션)
 ├── assets/so101/       # SO-101 USD·URDF
 ├── so101_r4_teleop/    # Part B-1 R4 원격조작 (run_teleop.ps1, so101_teleop_node.py, calib.yaml 등)
 └── lerobot_so101/      # Part B-2 실물 ACT (ACT_명령.md, Colab 학습 노트북)
@@ -111,7 +111,7 @@ SO-101은 **경로점 방식**으로 큐브를 옮긴다(프로젝트 안내 1.3
 
 **도킹 허용 범위(적재 기준)**: 적재함 안쪽은 길이 0.137 m(앞뒤 열림), 좌우 턱 사이 0.098 m이고 큐브는 0.042 m라서, 경로점이 가정한 도킹 위치에서 차체가 X ±0.04 m, Y ±0.025 m 안에 서야 큐브가 적재함 안에 놓인다. yaw는 ±12°에서도 큐브 대각 폭이 턱 사이보다 좁다. `--verify` 출력의 `docked_vs_waypoint_design_m`(가정한 도킹 x와의 차이)가 이 범위를 넘으면 `station_geometry.DOCKED_CHASSIS_X`를 실측값으로 고치고 `make_waypoints.py --write`를 다시 실행한다. 시뮬레이터의 물체 좌표는 `--verify` 결과 측정에만 사용한다.
 
-`scenes/*.usda`는 이전 장면(흰 통)이다. 새 장면은 `.\run.ps1 --route slalom --mode load --export .\scenes\duckiebot_slalom_load.usda`로 다시 내보낸다.
+`scenes/*.usda`는 이전 장면(흰 통)이다. 통합 미션 장면은 `scenes/duckiebot_slalom_load.usda`에 있다(`--export`로 다시 만들 수 있다).
 
 ## 시험 명령
 
