@@ -225,8 +225,8 @@ ROS 2 시험에서는 별도 구독자가 카메라 영상 211개와 도착 메�
 | 팀원 | 담당 | 기여도 |
 |---|---|---|
 | 김규산 | Duckiebot 모델링·물리 설정(`duckiebot/scene.py`), 영상처리 주행(`duckiebot/follower.py`), 코스·정지선(`duckiebot/route.py`), ROS 2 제어(`duckiebot/ros_io.py`), 주행 시험 | 25% |
-| 남궁연 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT 수집·학습·평가(`lerobot_so101/`), mission manager(`duckiebot/run.py`) | 25% |
-| 유진호 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT 수집·학습·평가(`lerobot_so101/`), mission manager(`duckiebot/run.py`) | 25% |
+| 남궁연 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT v2 데이터셋 25 에피소드 녹화(`local/so101_pick_g5_v2`, Jetson `lerobot-record`), mission manager(`duckiebot/run.py`) | 25% |
+| 유진호 | SO-101 시뮬레이션 관절 제어·경로점 적재(`load` 모드, `duckiebot/arm_control.py`, `duckiebot/make_waypoints.py`, `duckiebot/so101_ros.py`), R4 원격조작 노드(`so101_r4_teleop/so101_teleop_node.py`), 실물 ACT v2 녹화 계획(P1~P5, N1~N5)·에피소드 유효성 확인·Colab 학습·평가 10회(`lerobot_so101/`), mission manager 신호 연결(`duckiebot/run.py`), B-1·통합 시험(B-01~03, I-01~03) | 25% |
 | 장현서 | Duckiebot 모델링·물리 설정(`duckiebot/scene.py`), 영상처리 주행(`duckiebot/follower.py`), 코스·정지선(`duckiebot/route.py`), ROS 2 제어(`duckiebot/ros_io.py`), 주행 시험 | 25% |
 
 참고 자료 · [프로젝트 안내](https://docs.google.com/document/d/1ka3kJ_Wc-FjlJure29fODwTKzS08tliZ1VsvKSwN7jQ/edit) · [Isaac Sim ROS 2 Python 실행 가이드](https://docs.isaacsim.omniverse.nvidia.com/latest/ros2_tutorials/bridge_configuration/tutorial_ros2_python.html)
