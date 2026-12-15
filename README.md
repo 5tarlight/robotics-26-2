@@ -1,6 +1,34 @@
 # Duckiebot · Isaac Sim 물류 프로젝트
 
+Isaac Sim에서 Duckiebot이 카메라로 라인을 따라가 정지선에 도킹하면 SO-101이 경로점으로 큐브를 적재함에 싣는 통합 물류 미션과, 실물 SO-101 ACT 모방학습을 담은 5조 기말 프로젝트 저장소다.
+
+시연 영상(1분): 영상 파일 `5조_시연영상_1분.mp4`로 별도 제출
+
 Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선에서 정지한다. `dribble` 모드에서는 범퍼와 가이드로 빨간 박스를 밀고 간다. `dock` 모드에서는 빈 적재함으로 도킹한다. `load` 모드는 프로젝트 안내 1.4절의 통합 미션이다: 적재 구역 작업대의 정해진 위치에 빨간 큐브와 SO-101이 있고, Duckiebot이 빈 적재함으로 도킹하면 SO-101이 경로점으로 큐브를 집어 적재함에 싣는다.
+
+## 시스템 구성
+
+| 구분 | 내용 |
+|---|---|
+| 시뮬레이터 | Isaac Sim 6.2.0 (Windows standalone), PhysX, 물리·렌더 60 Hz |
+| ROS 2 | Isaac Sim 내장 ROS 2 Jazzy, Fast DDS (`RMW_IMPLEMENTATION=rmw_fastrtps_cpp`) |
+| 실행 PC | 개발: RTX 4060 Ti 8 GB / 시험·시연: Windows 11 노트북, RTX 3060 Laptop 6 GB (headless·GUI 모두 동작 확인) |
+| 실물 장비 | SO-101 leader(`leader_g5`) / follower(`follower_g5`), Jetson(container `lerobot`), 손목 카메라 1대 640×480 25 fps (추가 카메라 없음) |
+| 원격조작(R4) | leader arm을 Isaac Sim 노트북에 USB로 연결(COM4), `.venv-lerobot`(Python 3.12, lerobot 0.7.1) |
+
+## 디렉터리 구조
+
+```
+robotics-26-2/
+├── README.md
+├── run.ps1, start-gui.ps1, start-gui.bat, isaac-install.ps1   # 실행·설치 스크립트
+├── duckiebot/          # Isaac Sim 시뮬레이션 (run.py, scene.py, follower.py, arm_control.py,
+│                       #   make_waypoints.py, so101_ros.py, ros_io.py, panel.py, route.py, station_geometry.py)
+├── scenes/             # duckiebot_dribble.usda, duckiebot_slalom.usda, duckiebot_slalom_load.usda(통합 미션)
+├── assets/so101/       # SO-101 USD·URDF
+├── so101_r4_teleop/    # Part B-1 R4 원격조작 (run_teleop.ps1, so101_teleop_node.py, calib.yaml 등)
+└── lerobot_so101/      # Part B-2 실물 ACT (ACT_명령.md, Colab 학습 노트북)
+```
 
 ## 실행
 
@@ -83,7 +111,7 @@ SO-101은 **경로점 방식**으로 큐브를 옮긴다(프로젝트 안내 1.3
 
 **도킹 허용 범위(적재 기준)**: 적재함 안쪽은 길이 0.137 m(앞뒤 열림), 좌우 턱 사이 0.098 m이고 큐브는 0.042 m라서, 경로점이 가정한 도킹 위치에서 차체가 X ±0.04 m, Y ±0.025 m 안에 서야 큐브가 적재함 안에 놓인다. yaw는 ±12°에서도 큐브 대각 폭이 턱 사이보다 좁다. `--verify` 출력의 `docked_vs_waypoint_design_m`(가정한 도킹 x와의 차이)가 이 범위를 넘으면 `station_geometry.DOCKED_CHASSIS_X`를 실측값으로 고치고 `make_waypoints.py --write`를 다시 실행한다. 시뮬레이터의 물체 좌표는 `--verify` 결과 측정에만 사용한다.
 
-`scenes/*.usda`는 이전 장면(흰 통)이다. 새 장면은 `.\run.ps1 --route slalom --mode load --export .\scenes\duckiebot_slalom_load.usda`로 다시 내보낸다.
+`scenes/*.usda`는 이전 장면(흰 통)이다. 통합 미션 장면은 `scenes/duckiebot_slalom_load.usda`에 있다(`--export`로 다시 만들 수 있다).
 
 ## 시험 명령
 
@@ -142,5 +170,63 @@ ROS 2 시험에서는 별도 구독자가 카메라 영상 211개와 도착 메�
 네 시험 모두 카메라 판정과 `--verify`의 물리 위치 검사를 통과했다. 초기 시험에서는 그리퍼 하강 중 Duckiebot 간섭이 발생했다. 박스에서 후진해 정차하도록 바꾸고, 운반 말단의 도달 여부를 엔코더에서 계산한 그리퍼 위치·방향으로도 판정해 해결했다.
 
 제어판은 단일 Isaac Sim 프로세스에서 `Basic → Slalom → Reset → Load USD`를 차례로 실행했다. 재생, 일시정지, 한 스텝 진행과 두 카메라 영상 갱신을 확인했다.
+
+## Part B-1 원격조작 (R4)
+
+1. Isaac Sim 창: `.\run.ps1 --route slalom --mode load --gui` 후 패널에서 Play (팔은 `load` 장면에만 있다. `manual`은 팔 없는 장면).
+2. 처음 한 번 leader 보정: `lerobot-find-port`로 포트 확인 후 `lerobot-calibrate --teleop.type=so101_leader --teleop.port=COM4 --teleop.id=leader_g5`.
+3. 원격조작 창(`so101_r4_teleop` 폴더): `.\run_teleop.ps1 -Source leader -LeaderPort COM4 -Mode teleop` (장비 없이 시험할 때 `-Source fake`).
+4. `/so101/mode`가 `teleop`인 동안 경로점 재생은 멈추고 leader 명령만 적용된다. 다른 모드로 돌아오면 현재 자세에서 보간해 이어 간다. Duckiebot이 도착하기 전에 원격조작을 시작한다.
+
+변환식: 팔 `q = deg2rad(SIGN·v + OFFSET)`, 그리퍼 `q = deg2rad(−10 + v/100·110)`. 보정값은 `so101_r4_teleop/calib.yaml` (팔 5관절 SIGN 1, OFFSET 0, 그리퍼 −10~100°). 측정: 약 30 Hz, 지연 약 0.125 s, 6관절 평균 오차 0.59°.
+
+## Part B-2: 실물 SO-101 ACT
+
+명령은 `lerobot_so101/ACT_명령.md`에 있다. 요약:
+
+| 단계 | 장치 | 명령 |
+|---|---|---|
+| 보정 | Jetson | `lerobot-calibrate` (follower `follower_g5`, leader `leader_g5`) |
+| 녹화 | Jetson | `lerobot-record … --dataset.repo_id=local/so101_pick_g5_v2 --dataset.num_episodes=25 --dataset.episode_time_s=20 --dataset.reset_time_s=15 --dataset.fps=25` |
+| 학습 | Colab (L4) | `lerobot-train --policy.type=act --batch_size=8 --steps=30000 --save_freq=1000` (노트북 `lerobot_so101/SO101_ACT_Colab_재학습_v2_g5.ipynb`) |
+| 평가 | Jetson | `lerobot-rollout --strategy.type=episodic --policy.path=…/checkpoints/last/pretrained_model --dataset.repo_id=local/rollout_act_g5_v2_final --dataset.num_episodes=10 --dataset.episode_time_s=30 --dataset.reset_time_s=20` |
+
+데이터셋 요약: 25 에피소드 녹화, 유효 24 (학습 위치 P1~P5 각 5, P4 1개 무효), 손목 카메라 1대 25 fps.
+
+| 자료 | 링크 |
+|---|---|
+| 데이터셋 `so101_pick_g5_v2` | https://drive.google.com/file/d/1ysZyiuDYcp3qBxgK946FQMr1WPYMayDL/view?usp=sharing |
+| ACT 모델 `act_g5_v2` (010000~025000, 평가에 쓴 last=030000) | https://drive.google.com/file/d/1C571RFz97FiAWfwmPo8JszBEmwQrwZJo/view?usp=sharing |
+
+받은 tar.gz는 Jetson에서 `tar xzf act_g5_v2_model.tar.gz -C ~/so101_lab/outputs/train/act_g5_v2/checkpoints`로 푼다.
+
+## 통합 미션 실행
+
+```powershell
+.\run.ps1 --route slalom --mode load --gui
+```
+
+한 번 실행하면 사람 개입 없이 라인 추종 → 정지선 도킹 → LED green + `/mission/arrived` → SO-101 경로점 적재 → `/mission/loaded` → LED blue 순서로 진행한다. mission manager 역할은 Duckiebot 노드(도착 판정·LED·`loaded` 수신)와 SO-101 노드(`so101_sim`, 적재 시작·종료)가 나눠 맡는다. 라인을 놓치면 정지 후 영상에서 다시 검출될 때까지 기다리고, 경로점에 보간 후 3 s 안에 도달하지 못하면 팔을 멈추고 `loaded`를 보내지 않는다(LED green 유지).
+
+## 시험 방법
+
+| 시험 ID | 초기 조건 | 명령 | 기대 동작 |
+|---|---|---|---|
+| A-06~A-08 | 슬라럼 (0, 0°), (0.015 m, −3°), (−0.015 m, 3°) | `.\run.ps1 --route slalom --headless --no-ros --verify [--start-y Y --start-yaw DEG]` | 라인 이탈 0.10 m 이내, 도킹 허용 범위 안 정지 |
+| A-10 | 슬라럼, 라인 일부 제거 | `.\run.ps1 --route slalom --headless --no-ros --verify --gap --max-seconds 5` | 라인 유실 시 정지, 도착 신호 없음 |
+| B-01~B-03 | 슬라럼 (0, 0°), 같은 조건 3회 | `.\run.ps1 --route slalom --mode load --headless --no-ros --verify --arm-log B-0N_arm_log.csv` | 큐브 적재함 안, 그리퍼 연 뒤 유지, LED blue |
+| I-01~I-03 | 슬라럼 (0, 0°), (0.015 m, −3°), (−0.015 m, 3°), ROS 2 켬 | `.\run.ps1 --route slalom --mode load --headless --verify [--start-y Y --start-yaw DEG]` | 1~5단계 자동, LED blue |
+| B2-01~B2-10 | 실물, P1·N1·P2·N2·…·P5·N5 순서 | 위 평가 명령 | 30 s 안에 큐브가 상자 안, 그리퍼가 떨어짐. 실행 중 개입은 실패 |
+
+결과: A 슬라럼 4/4, B-1 3/3, 통합 3/3, ACT 3/10 (학습 위치 2/5, 새 위치 1/5). 자세한 기록은 최종 보고서에 있다.
+
+## 팀원 및 역할
+
+| 팀원 | 담당 | 기여도 |
+|---|---|---|
+| 김규산 | Duckiebot 모델링·물리 설정(`duckiebot/scene.py`), 영상처리 주행(`duckiebot/follower.py`), 코스·정지선(`duckiebot/route.py`), ROS 2 제어(`duckiebot/ros_io.py`), 주행 시험 | 25% |
+| 남궁연 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT 수집·학습·평가(`lerobot_so101/`), mission manager(`duckiebot/run.py`) | 25% |
+| 유진호 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT 수집·학습·평가(`lerobot_so101/`), mission manager(`duckiebot/run.py`) | 25% |
+| 장현서 | Duckiebot 모델링·물리 설정(`duckiebot/scene.py`), 영상처리 주행(`duckiebot/follower.py`), 코스·정지선(`duckiebot/route.py`), ROS 2 제어(`duckiebot/ros_io.py`), 주행 시험 | 25% |
 
 참고 자료 · [프로젝트 안내](https://docs.google.com/document/d/1ka3kJ_Wc-FjlJure29fODwTKzS08tliZ1VsvKSwN7jQ/edit) · [Isaac Sim ROS 2 Python 실행 가이드](https://docs.isaacsim.omniverse.nvidia.com/latest/ros2_tutorials/bridge_configuration/tutorial_ros2_python.html)
