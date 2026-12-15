@@ -2,7 +2,7 @@
 
 Isaac Sim에서 Duckiebot이 카메라로 라인을 따라가 정지선에 도킹하면 SO-101이 경로점으로 큐브를 적재함에 싣는 통합 물류 미션과, 실물 SO-101 ACT 모방학습을 담은 5조 기말 프로젝트 저장소다.
 
-시연 영상(1분): (링크 기입)
+시연 영상(1분): 영상 파일 `5조_시연영상_1분.mp4`로 별도 제출
 
 Duckiebot이 전방 카메라로 검은 라인을 따라가고 빨간 정지선에서 정지한다. `dribble` 모드에서는 범퍼와 가이드로 빨간 박스를 밀고 간다. `dock` 모드에서는 빈 적재함으로 도킹한다. `load` 모드는 프로젝트 안내 1.4절의 통합 미션이다: 적재 구역 작업대의 정해진 위치에 빨간 큐브와 SO-101이 있고, Duckiebot이 빈 적재함으로 도킹하면 SO-101이 경로점으로 큐브를 집어 적재함에 싣는다.
 
@@ -224,9 +224,9 @@ ROS 2 시험에서는 별도 구독자가 카메라 영상 211개와 도착 메�
 
 | 팀원 | 담당 | 기여도 |
 |---|---|---|
-| 김규산 | Duckiebot 모델링·물리 설정, 영상처리 주행(`follower.py`), 정지선 도킹, ROS 2 제어, 주행 시험 | 25% |
-| 남궁연 | SO-101 시뮬레이션 관절 제어·경로점·원격조작, 실물 ACT 수집·학습·평가, mission manager | 25% |
-| 유진호 | SO-101 경로점 적재(`load` 모드), R4 원격조작 노드, ACT v2 녹화·학습·평가, B-1·통합 시험 | 25% |
-| 장현서 | Duckiebot 모델링·물리 설정, 영상처리 주행(`follower.py`), 정지선 도킹, ROS 2 제어, 주행 시험 | 25% |
+| 김규산 | Duckiebot 모델링·물리 설정(`duckiebot/scene.py`), 영상처리 주행(`duckiebot/follower.py`), 코스·정지선(`duckiebot/route.py`), ROS 2 제어(`duckiebot/ros_io.py`), 주행 시험 | 25% |
+| 남궁연 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT 수집·학습·평가(`lerobot_so101/`), mission manager(`duckiebot/run.py`) | 25% |
+| 유진호 | SO-101 시뮬레이션 관절 제어·경로점(`duckiebot/arm_control.py`, `duckiebot/so101_ros.py`)·원격조작(`so101_r4_teleop/`), 실물 ACT 수집·학습·평가(`lerobot_so101/`), mission manager(`duckiebot/run.py`) | 25% |
+| 장현서 | Duckiebot 모델링·물리 설정(`duckiebot/scene.py`), 영상처리 주행(`duckiebot/follower.py`), 코스·정지선(`duckiebot/route.py`), ROS 2 제어(`duckiebot/ros_io.py`), 주행 시험 | 25% |
 
 참고 자료 · [프로젝트 안내](https://docs.google.com/document/d/1ka3kJ_Wc-FjlJure29fODwTKzS08tliZ1VsvKSwN7jQ/edit) · [Isaac Sim ROS 2 Python 실행 가이드](https://docs.isaacsim.omniverse.nvidia.com/latest/ros2_tutorials/bridge_configuration/tutorial_ros2_python.html)
